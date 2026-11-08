@@ -1,3 +1,9 @@
+## v2 (2026-11-08)
+
+### Fix
+
+- adiciona suporte ao GNOME 51
+
 ## v1 (2026-10-31)
 
 ### BREAKING CHANGE
