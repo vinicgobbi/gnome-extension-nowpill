@@ -151,18 +151,44 @@ export function readableOn(hex) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#1a1a1a' : '#ffffff';
 }
 
+// A fragment snippet (`static SNIPPET = [declarations, code]`, the code
+// run after the actor is painted, on cogl_color_out) over the actor.
+// GNOME 51 removed Shell.GLSLEffect; there Clutter.ShaderEffect takes the
+// snippet instead. Uniforms go through setUniform(name, [floats]).
+const SnippetEffect = Shell.GLSLEffect
+    ? GObject.registerClass(
+        class SnippetEffect extends Shell.GLSLEffect {
+            vfunc_build_pipeline() {
+                const [declarations, code] = this.constructor.SNIPPET;
+                this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, declarations, code, false);
+            }
+
+            setUniform(name, values) {
+                this.set_uniform_float(this.get_uniform_location(name), values.length, values);
+            }
+        })
+    : GObject.registerClass(
+        class SnippetEffect extends Clutter.ShaderEffect {
+            vfunc_get_static_snippet() {
+                const [declarations, code] = this.constructor.SNIPPET;
+                return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code);
+            }
+
+            setUniform(name, values) {
+                this.set_uniform_float(name, values.length, values);
+            }
+        });
+
 // Paints a colored icon in one color, its own light and dark kept as more
 // or less of it: an app icon that ships no symbolic one, shown like one.
 // The color is the actor's text color.
 export const MonochromeEffect = GObject.registerClass(
-class MonochromeEffect extends Shell.GLSLEffect {
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, 'uniform vec3 tint;', `
-            float a = cogl_color_out.a;
-            float l = a > 0.0 ? dot(cogl_color_out.rgb / a, vec3(0.299, 0.587, 0.114)) : 0.0;
-            float k = a * (0.4 + 0.6 * l);
-            cogl_color_out = vec4(tint * k, k);`, false);
-    }
+class MonochromeEffect extends SnippetEffect {
+    static SNIPPET = ['uniform vec3 tint;', `
+        float a = cogl_color_out.a;
+        float l = a > 0.0 ? dot(cogl_color_out.rgb / a, vec3(0.299, 0.587, 0.114)) : 0.0;
+        float k = a * (0.4 + 0.6 * l);
+        cogl_color_out = vec4(tint * k, k);`];
 
     vfunc_set_actor(actor) {
         if (this._styleId)
@@ -176,7 +202,7 @@ class MonochromeEffect extends Shell.GLSLEffect {
         if (!this.actor?.get_stage())
             return;
         const c = this.actor.get_theme_node().get_foreground_color();
-        this.set_uniform_float(this.get_uniform_location('tint'), 3, [c.red / 255, c.green / 255, c.blue / 255]);
+        this.setUniform('tint', [c.red / 255, c.green / 255, c.blue / 255]);
         this.queue_repaint();
     }
 });
@@ -192,22 +218,20 @@ const MARQUEE_FADE = 20;    // px of fade where the text is cut
 // Fades the actor out toward its edges: `left` and `right` are how much of
 // its width, from each side, goes from clear to whole.
 const FadeEdgesEffect = GObject.registerClass(
-class FadeEdgesEffect extends Shell.GLSLEffect {
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, 'uniform float left; uniform float right;', `
-            float x = cogl_tex_coord_in[0].x;
-            float k = (left > 0.0 ? clamp(x / left, 0.0, 1.0) : 1.0) *
-                (right > 0.0 ? clamp((1.0 - x) / right, 0.0, 1.0) : 1.0);
-            cogl_color_out *= k;`, false);
-    }
+class FadeEdgesEffect extends SnippetEffect {
+    static SNIPPET = ['uniform float left; uniform float right;', `
+        float x = cogl_tex_coord0_in.x;
+        float k = (left > 0.0 ? clamp(x / left, 0.0, 1.0) : 1.0) *
+            (right > 0.0 ? clamp((1.0 - x) / right, 0.0, 1.0) : 1.0);
+        cogl_color_out *= k;`];
 
     // In px; none on either side turns it off.
     set(left, right, width) {
         this.enabled = width > 0 && (left > 0 || right > 0);
         if (!this.enabled)
             return;
-        this.set_uniform_float(this.get_uniform_location('left'), 1, [left / width]);
-        this.set_uniform_float(this.get_uniform_location('right'), 1, [right / width]);
+        this.setUniform('left', [left / width]);
+        this.setUniform('right', [right / width]);
         this.queue_repaint();
     }
 });
