@@ -179,34 +179,6 @@ const SnippetEffect = Shell.GLSLEffect
             }
         });
 
-// Paints a colored icon in one color, its own light and dark kept as more
-// or less of it: an app icon that ships no symbolic one, shown like one.
-// The color is the actor's text color.
-export const MonochromeEffect = GObject.registerClass(
-class MonochromeEffect extends SnippetEffect {
-    static SNIPPET = ['uniform vec3 tint;', `
-        float a = cogl_color_out.a;
-        float l = a > 0.0 ? dot(cogl_color_out.rgb / a, vec3(0.299, 0.587, 0.114)) : 0.0;
-        float k = a * (0.4 + 0.6 * l);
-        cogl_color_out = vec4(tint * k, k);`];
-
-    vfunc_set_actor(actor) {
-        if (this._styleId)
-            this.actor?.disconnect(this._styleId);
-        super.vfunc_set_actor(actor);
-        this._styleId = actor?.connect('style-changed', () => this._sync()) ?? 0;
-        this._sync();
-    }
-
-    _sync() {
-        if (!this.actor?.get_stage())
-            return;
-        const c = this.actor.get_theme_node().get_foreground_color();
-        this.setUniform('tint', [c.red / 255, c.green / 255, c.blue / 255]);
-        this.queue_repaint();
-    }
-});
-
 // --- marquee -------------------------------------------------------------------
 
 const MARQUEE_GAP = 40;     // px between the end of the text and its copy

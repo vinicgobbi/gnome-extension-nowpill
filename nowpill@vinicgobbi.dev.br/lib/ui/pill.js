@@ -4,10 +4,10 @@ import St from 'gi://St';
 
 import * as Model from '../model.js';
 import {IDLE, batteryIcon, iconFor} from '../icons.js';
-import {Marquee, MonochromeEffect, PillWave, appFor, hbox, label, readableOn, symbolicIcon} from './widgets.js';
+import {Marquee, PillWave, appFor, hbox, label, readableOn, symbolicIcon} from './widgets.js';
 
 // The pill itself: an activity's icon and text and the 2/4 marker. Music
-// shows the player's app icon (in one color) on the cover's accent color,
+// shows the player's app icon on the cover's accent color,
 // the weather sits on the sky's color. The top bar's button and the lock
 // screen both show one; what a click or a scroll does is theirs.
 
@@ -143,6 +143,7 @@ export class Pill {
         const fromWidth = animate && this.actor.has_allocation() ? this.actor.width : -1;
 
         const classes = {urgent: false, charging: false, paused: false, idle: !a};
+        let coloredIcon = false;
 
         const width = Math.round(p.maxWidth * this._widthScale);
         this._style(this._text.actor, p.pillWidth === 'fit' ? `max-width: ${width}px;` : `width: ${width}px;`);
@@ -152,7 +153,6 @@ export class Pill {
             this._icon.visible = true;
             this._text.actor.visible = false;
             this._count.visible = false;
-            this._setMonochrome(false);
             this._tint = null;
         } else {
             this._text.actor.visible = true;
@@ -166,7 +166,6 @@ export class Pill {
             else
                 this._icon.icon_name = iconFor(a.icon, a.module);
             this._icon.visible = true;
-            this._setMonochrome(!!appIcon?.colored);
             // Music and the weather: the whole pill in the cover's or the
             // sky's color; the rest: just the icon.
             const themed = media || a.module === 'weather';
@@ -175,11 +174,14 @@ export class Pill {
             classes.urgent = !!a.urgent;
             classes.charging = a.id === 'charging';
             classes.paused = media && !a.playing;
+            coloredIcon = !!appIcon?.colored;
 
             const i = Model.indexOfId(s.activities, a.id);
             this._count.visible = p.showCount && n > 1;
             this._count.text = `${i + 1}/${n}`;
         }
+        // The text color dims a paused symbolic icon, not a colored one.
+        this._icon.opacity = classes.paused && coloredIcon ? 160 : 255;
         classes.tinted = !!this._tint;
         classes['tint-light'] = !!this._tint && readableOn(this._tint) !== '#ffffff';
         this._syncTint();
@@ -231,8 +233,9 @@ export class Pill {
         row.ease({translation_y: 0, opacity: 255, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
-    // The player's app icon: its symbolic one, or its colored one to be
-    // painted in one color; null when the app isn't found.
+    // The player's app icon: its symbolic one, or its own colored one as it
+    // is (painted in one color, a logo like Chrome's turns into a blot); null
+    // when the app isn't found.
     _appIcon(a) {
         const key = `${a.desktopEntry ?? ''}\u0000${a.playerName ?? ''}`;
         if (key !== this._appKey) {
@@ -243,16 +246,6 @@ export class Pill {
             this._appIconCache = gicon ? {gicon, colored: !symbolic} : null;
         }
         return this._appIconCache;
-    }
-
-    _setMonochrome(on) {
-        if (on && !this._mono) {
-            this._mono = new MonochromeEffect();
-            this._icon.add_effect(this._mono);
-        } else if (!on && this._mono) {
-            this._icon.remove_effect(this._mono);
-            this._mono = null;
-        }
     }
 
     // The cover's color behind a music pill, a bit lighter while lit; text
