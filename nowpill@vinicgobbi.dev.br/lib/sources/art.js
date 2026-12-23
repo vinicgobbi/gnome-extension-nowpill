@@ -55,10 +55,10 @@ function isPublicAddress(addr) {
         return false;
     const s = addr.to_string();
     // Model.isPrivateHost knows the IPv4 ranges GLib doesn't flag (CGNAT,
-    // benchmarking); IPv6 must be global unicast.
+    // benchmarking).
     if (addr.get_family() === Gio.SocketFamily.IPV4)
         return !Model.isPrivateHost(s);
-    return /^[23]/.test(s) && !s.startsWith('::ffff:');
+    return Model.isPublicIPv6(s);
 }
 
 function cancelled() {
