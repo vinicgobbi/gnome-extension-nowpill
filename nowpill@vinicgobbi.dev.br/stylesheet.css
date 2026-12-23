@@ -651,6 +651,11 @@
   background-gradient-end: #f8e45c;
 }
 
+.nowpill-weather-credit {
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
 .nowpill-weather-rain {
   spacing: 8px;
   padding: 6px 12px;

@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -469,8 +470,14 @@ class WeatherCard {
         this.actor.add_child(this._days);
 
         const foot = hbox({style_class: 'nowpill-weather-foot'});
-        this._age = label('', 'nowpill-card-detail', {x_expand: true});
-        foot.add_child(this._age);
+        const source = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._age = label('', 'nowpill-card-detail');
+        source.add_child(this._age);
+        // Never cut: it wraps instead.
+        this._credit = label('', 'nowpill-weather-credit');
+        this._credit.clutter_text.set({ellipsize: Pango.EllipsizeMode.NONE, line_wrap: true});
+        source.add_child(this._credit);
+        foot.add_child(source);
         foot.add_child(button({icon: 'view-refresh-symbolic', styleClass: 'flat', accessibleName: 'Refresh',
             onClick: () => ctx.service.weather.refresh()}));
         this.actor.add_child(foot);
@@ -491,6 +498,8 @@ class WeatherCard {
             this._rainIcon.icon_name = iconFor(a.rain.icon, 'weather');
             this._rainLabel.text = a.rain.text;
         }
+        this._credit.text = w.attribution;
+        this._credit.visible = !!w.attribution;
         const today = w.days[0];
         this._range.text = today ? `H ${today.max}°  L ${today.min}°` : '';
 

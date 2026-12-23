@@ -310,6 +310,13 @@ test('metadataValue: text, numbers and short lists of them', () => {
         ok(M.metadataValue(v) === undefined, `accepted ${JSON.stringify(v)}`);
 });
 
+test('plainMarkup: the text of a credit, without its tags', () => {
+    equal(M.plainMarkup('Data from <a href="https://www.met.no/">MET Norway</a>.'), 'Data from MET Norway.');
+    equal(M.plainMarkup('A &amp; B &lt;c&gt; &amp;lt;'), 'A & B <c> &lt;');
+    for (const v of [null, undefined, ''])
+        equal(M.plainMarkup(v), '');
+});
+
 // --- push ----------------------------------------------------------------------
 
 test('sanitizePush validates id and payload', () => {

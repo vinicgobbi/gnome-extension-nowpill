@@ -511,6 +511,13 @@ export function weatherAge(fetchedAt, now) {
   return { stale: true, text: "Offline \u00b7 updated " + (h >= 24 ? Math.floor(h / 24) + " d" : h + " h") + " ago" }
 }
 
+// Pango markup as plain text (the weather provider's credit comes with a link).
+export function plainMarkup(markup) {
+  var t = String(markup || "").replace(/<[^>]*>/g, "")
+  var named = { lt: "<", gt: ">", quot: "\"", apos: "'", "#39": "'", amp: "&" }
+  return clean(t.replace(/&(lt|gt|quot|apos|#39|amp);/g, function(m, name) { return named[name] }), 200)
+}
+
 // The weather card (ambient). w: the reading (see WeatherSource.weather in
 // sources/weather.js) or null.
 export function weatherActivity(w) {

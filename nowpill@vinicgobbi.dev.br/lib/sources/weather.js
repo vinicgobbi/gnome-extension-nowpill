@@ -244,7 +244,8 @@ export class WeatherSource extends EventEmitter {
             hours,
             raining: RAINY.test(icon),
             days: forecast,
-            attribution: info.get_attribution(),
+            // The provider's license asks for it to be shown with the data.
+            attribution: Model.plainMarkup(info.get_attribution()),
         };
     }
 
