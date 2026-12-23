@@ -248,14 +248,6 @@ class Player extends EventEmitter {
             p.PlayAsync().catch(() => {});
     }
 
-    play() {
-        this._player?.PlayAsync().catch(() => {});
-    }
-
-    pause() {
-        this._player?.PauseAsync().catch(() => {});
-    }
-
     next() {
         if (this._player?.CanGoNext)
             this._player.NextAsync().catch(() => {});

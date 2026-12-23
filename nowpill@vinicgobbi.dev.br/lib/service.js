@@ -48,7 +48,6 @@ export class NowpillService extends EventEmitter {
 
         this._playedKeys = {};
         this._pausedAt = {};
-        this._preferredMediaKey = '';
 
         this.mpris = new MprisSource();
         this.weather = new WeatherSource(settings);
@@ -81,10 +80,7 @@ export class NowpillService extends EventEmitter {
         const raw = {};
         for (const key of this._settings.settings_schema.list_keys())
             raw[camel(key)] = this._settings.get_value(key).recursiveUnpack();
-        const prefs = Model.normalizePrefs(raw);
-        prefs.panelBox = raw.panelBox;
-        prefs.panelIndex = raw.panelIndex;
-        return prefs;
+        return Model.normalizePrefs(raw);
     }
 
     // --- media ---------------------------------------------------------------
@@ -141,7 +137,6 @@ export class NowpillService extends EventEmitter {
         const p = this.mpris.player(key);
         if (!p)
             return;
-        this._preferredMediaKey = key;
         const info = p.info();
         if (action === 'playPause')
             p.playPause();
