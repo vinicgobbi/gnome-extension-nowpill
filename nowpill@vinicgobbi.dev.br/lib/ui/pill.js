@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as Model from '../model.js';
-import {IDLE, batteryIcon, iconFor} from '../icons.js';
+import {IDLE, iconFor} from '../icons.js';
 import {Marquee, PillWave, appFor, hbox, label, readableOn, symbolicIcon} from './widgets.js';
 
 // The pill itself: an activity's icon and text and the 2/4 marker. Music
@@ -142,7 +142,7 @@ export class Pill {
         // content changes it.
         const fromWidth = animate && this.actor.has_allocation() ? this.actor.width : -1;
 
-        const classes = {urgent: false, charging: false, paused: false, idle: !a};
+        const classes = {urgent: false, paused: false, idle: !a};
         let coloredIcon = false;
 
         const width = Math.round(p.maxWidth * this._widthScale);
@@ -161,8 +161,6 @@ export class Pill {
             const appIcon = media ? this._appIcon(a) : null;
             if (appIcon)
                 this._icon.gicon = appIcon.gicon;
-            else if (a.id === 'charging')
-                this._icon.icon_name = batteryIcon(a.progress, true);
             else
                 this._icon.icon_name = iconFor(a.icon, a.module);
             this._icon.visible = true;
@@ -172,7 +170,6 @@ export class Pill {
             this._tint = themed && a.color && p.coverAccent && !a.urgent ? pillColor(a.color) : null;
             this._style(this._icon, !this._tint && a.color && p.coverAccent ? `color: ${a.color};` : null);
             classes.urgent = !!a.urgent;
-            classes.charging = a.id === 'charging';
             classes.paused = media && !a.playing;
             coloredIcon = !!appIcon?.colored;
 

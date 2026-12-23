@@ -99,15 +99,11 @@ export class Bar {
     }
 }
 
-// An image file drawn by St (cover art, a screenshot), cropped to fill.
+// An image file drawn by St (cover art), cropped to fill.
 // (St takes only lengths for background-position; cover centers anyway.)
 export function backgroundStyle(path) {
     const uri = GLib.filename_to_uri(path, null).replace(/"/g, '%22');
     return `background-image: url("${uri}"); background-size: cover;`;
-}
-
-export function imageStyle(path, width, height, radius = 12) {
-    return `${backgroundStyle(path)} width: ${width}px; height: ${height}px; border-radius: ${radius}px;`;
 }
 
 // --- apps ----------------------------------------------------------------------

@@ -7,7 +7,7 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 
 import * as Model from '../model.js';
 import {iconFor} from '../icons.js';
-import {Bar, Marquee, WaveSlider, appFor, backgroundStyle, button, hbox, imageStyle, label, vbox} from './widgets.js';
+import {Bar, Marquee, WaveSlider, appFor, backgroundStyle, button, hbox, label, vbox} from './widgets.js';
 
 // The popup's cards, one kind per look: Card for most activities,
 // MediaCard for a player, WeatherCard for the Now Brief. Each is built once
@@ -46,8 +46,6 @@ export class Card {
         head.add_child(texts);
         this.actor.add_child(head);
 
-        this._image = new St.Widget({style_class: 'nowpill-card-image', x_align: Clutter.ActorAlign.CENTER});
-        this.actor.add_child(this._image);
         this._bar = new Bar('nowpill-card-progress');
         this.actor.add_child(this._bar.actor);
         this._details = vbox({style_class: 'nowpill-card-details'});
@@ -68,11 +66,6 @@ export class Card {
         this._subtitle.text = a.subtitle || '';
         this._subtitle.visible = !!a.subtitle;
 
-        this._image.visible = !!a.image;
-        if (a.image && this._imagePath !== a.image) {
-            this._imagePath = a.image;
-            this._image.style = imageStyle(a.image, 300, 168);
-        }
         this._bar.set(a.progress, a.color, this._ctx.service.prefs.animations && this.actor.mapped);
 
         const details = a.details.join('\n');

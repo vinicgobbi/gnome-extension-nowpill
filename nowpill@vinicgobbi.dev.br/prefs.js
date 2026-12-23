@@ -13,11 +13,6 @@ import * as Model from './lib/model.js';
 
 const MODULES = [
     ['media', 'Media players', 'One card per player, with its controls'],
-    ['recording', 'Screen recording', 'While recording, and the video just saved'],
-    ['privacy', 'Camera and microphone', 'Which apps are using them'],
-    ['modes', 'Modes', 'Do Not Disturb and night light, while they are on'],
-    ['charging', 'Battery', 'Charging, and low battery'],
-    ['screenshot', 'Screenshots', 'The screenshot just taken'],
     ['weather', 'Weather', 'From GNOME Weather; shown when nothing else is going on'],
     ['push', 'Scripts', 'Activities sent over D-Bus (the Push method)'],
 ];

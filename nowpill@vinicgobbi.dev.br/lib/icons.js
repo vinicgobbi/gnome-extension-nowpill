@@ -69,12 +69,7 @@ const GLYPHS = {
 
 const MODULES = {
     media: 'folder-music-symbolic',
-    recording: 'media-record-symbolic',
-    privacy: 'camera-web-symbolic',
-    modes: 'notifications-disabled-symbolic',
-    charging: 'battery-good-charging-symbolic',
     push: 'emblem-synchronizing-symbolic',
-    screenshot: 'camera-photo-symbolic',
     weather: 'weather-overcast-symbolic',
 };
 
@@ -87,10 +82,4 @@ export function iconFor(glyph, module) {
     if (typeof glyph === 'string' && glyph.endsWith('-symbolic'))
         return glyph;
     return GLYPHS[glyph] || MODULES[module] || FALLBACK;
-}
-
-// The pill's charging icon follows the charge, like the system's.
-export function batteryIcon(fraction, charging) {
-    const level = Math.max(0, Math.min(100, Math.round(fraction * 10) * 10));
-    return `battery-level-${level}${charging ? (level === 100 ? '-charged' : '-charging') : ''}-symbolic`;
 }
