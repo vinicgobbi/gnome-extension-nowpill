@@ -116,10 +116,6 @@ export class WeatherSource extends EventEmitter {
         return this._client.available;
     }
 
-    get hasLocation() {
-        return this._client.hasLocation;
-    }
-
     get fetching() {
         return this._client.loading;
     }

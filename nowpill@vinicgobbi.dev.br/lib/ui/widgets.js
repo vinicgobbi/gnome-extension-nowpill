@@ -43,13 +43,11 @@ export function label(text, styleClass, params = {}) {
 }
 
 // A button with an icon and/or a label.
-export function button({icon, text, styleClass = '', accessibleName, onClick, iconSize}) {
+export function button({icon, text, styleClass = '', accessibleName, onClick}) {
     const box = hbox({style_class: 'nowpill-btn-box', x_align: Clutter.ActorAlign.CENTER,
         y_align: Clutter.ActorAlign.CENTER});
-    if (icon) {
-        box.add_child(new St.Icon({icon_name: icon, style_class: 'nowpill-btn-icon',
-            ...(iconSize ? {icon_size: iconSize} : {})}));
-    }
+    if (icon)
+        box.add_child(new St.Icon({icon_name: icon, style_class: 'nowpill-btn-icon'}));
     if (text)
         box.add_child(label(text, 'nowpill-btn-label'));
     const b = new St.Button({

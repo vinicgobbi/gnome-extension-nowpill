@@ -4,7 +4,7 @@ export function cacheDir() {
     return GLib.build_filenamev([GLib.get_user_cache_dir(), 'nowpill-gnome']);
 }
 
-// A GLib timeout that is easy to restart and to clean up.
+// A GLib timeout that is easy to start, stop and clean up.
 export class Timeout {
     constructor(ms, callback, repeat = false) {
         this._ms = ms;
@@ -26,11 +26,6 @@ export class Timeout {
             this._callback();
             return this._repeat ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
         });
-    }
-
-    restart() {
-        this.stop();
-        this.start();
     }
 
     stop() {
