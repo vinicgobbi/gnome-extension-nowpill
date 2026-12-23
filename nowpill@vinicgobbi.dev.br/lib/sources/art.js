@@ -9,9 +9,9 @@ import {fetchBytes} from '../net.js';
 import {cacheDir} from '../util.js';
 
 // Cover art for the media cards, and the colors taken from it. The URL comes
-// from whatever is playing (a web page, through the browser), so the same
-// rules as the Omarchy plugin apply: https to a public host or a local file
-// only (Model.safeArtUrl), at most 8 MB and 4096 px, a real PNG/JPEG/GIF/WebP
+// from whatever is playing (a web page, through the browser), so it is
+// not trusted: https to a public host or a local file only
+// (Model.safeArtUrl), at most 8 MB and 4096 px, a real PNG/JPEG/GIF/WebP
 // by its first bytes, and no redirects. Only then is it handed to St.
 // Everything that touches the disk or decodes runs off the shell's thread.
 

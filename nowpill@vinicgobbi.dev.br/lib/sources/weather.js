@@ -29,8 +29,7 @@ function weatherClient() {
     return ownClient;
 }
 
-// The sky's color for the card and the popup tint, like a cover for media
-// (same palette as Model.weatherColor).
+// The sky's color for the card and the popup tint, like a cover for media.
 function skyColor(icon, night) {
     if (/storm/.test(icon))
         return '#7b5cd6';
@@ -161,8 +160,7 @@ export class WeatherSource extends EventEmitter {
             : GWeather.TemperatureUnit.CENTIGRADE;
     }
 
-    // What Model.weatherActivity takes (with GNOME icon names instead of
-    // glyphs), or null when there is no reading.
+    // What Model.weatherActivity takes, or null when there is no reading.
     // The weather now, or the last good reading while GWeather reloads,
     // fails (offline) or briefly loses the automatic location: the card
     // stays, and its age line says how old it is.

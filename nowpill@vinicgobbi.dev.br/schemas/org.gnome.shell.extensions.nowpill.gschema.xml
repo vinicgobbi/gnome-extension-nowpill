@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The key names are NowbarModel.js's preference names in kebab-case:
+<!-- The key names are lib/model.js's preference names in kebab-case:
      lib/service.js turns "media-paused-minutes" into "mediaPausedMinutes" and hands
      them all to Model.normalizePrefs(). -->
 <schemalist>
@@ -7,12 +7,7 @@
 
     <!-- Activities -->
     <key name="module-media" type="b"><default>true</default><summary>Media players</summary></key>
-    <key name="module-recording" type="b"><default>true</default><summary>Screen recording</summary></key>
-    <key name="module-privacy" type="b"><default>true</default><summary>Camera and microphone in use</summary></key>
-    <key name="module-modes" type="b"><default>true</default><summary>Do Not Disturb, night light, stay awake</summary></key>
-    <key name="module-charging" type="b"><default>true</default><summary>Charging and low battery</summary></key>
     <key name="module-push" type="b"><default>true</default><summary>Activities sent by scripts</summary></key>
-    <key name="module-screenshot" type="b"><default>true</default><summary>Screenshot just taken</summary></key>
     <key name="module-weather" type="b"><default>true</default><summary>Weather card</summary></key>
     <key name="auto-focus" type="b"><default>true</default><summary>A new activity takes the pill</summary></key>
     <key name="media-paused-minutes" type="i"><default>15</default><summary>Minutes a paused player keeps the pill (0: always)</summary></key>

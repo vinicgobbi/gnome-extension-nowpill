@@ -1,3 +1,9 @@
+## v3 (2026-12-21)
+
+### Fix
+
+- **pill**: usa o ícone original do app quando não há simbólico
+
 ## v2 (2026-11-08)
 
 ### Fix

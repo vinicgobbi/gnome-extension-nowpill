@@ -2,7 +2,7 @@ UUID := nowpill@vinicgobbi.dev.br
 SRC := $(UUID)
 DEST := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 
-.PHONY: schemas styles install uninstall pack sync-model test nested
+.PHONY: schemas styles install uninstall pack test nested
 
 schemas:
 	glib-compile-schemas $(SRC)/schemas
@@ -26,9 +26,6 @@ uninstall:
 pack: styles
 	mkdir -p dist
 	gnome-extensions pack $(SRC) --force --out-dir=$(CURDIR)/dist --extra-source=lib
-
-sync-model:
-	tools/sync-model.sh
 
 test:
 	gjs -m tests/model.test.js

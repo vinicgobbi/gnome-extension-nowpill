@@ -1,22 +1,17 @@
 import GLib from 'gi://GLib';
-import St from 'gi://St';
 
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 import * as Model from './model.js';
-import {launchUri, showInFolder, Timeout} from './util.js';
+import {Timeout} from './util.js';
 import {MprisSource} from './sources/mpris.js';
-import {PowerSource} from './sources/power.js';
-import {ModesSource} from './sources/modes.js';
-import {PrivacySource} from './sources/privacy.js';
-import {CaptureSource, copyImage, fileUri} from './sources/capture.js';
 import {WeatherSource, rainNote} from './sources/weather.js';
 import {ArtSource} from './sources/art.js';
 
 // Collects every live source into one list of activities (see model.js) and
-// keeps which one has the focus. A port of the Omarchy plugin's Service.qml:
-// the same rules, with GNOME's own services as the sources. Emits 'changed'
-// whenever the list, the focus or anything shown changes.
+// keeps which one has the focus: MPRIS players, the weather and what scripts
+// push. Emits 'changed' whenever the list, the focus or anything shown
+// changes.
 
 // Players: every one playing (playerctld's proxy only when no real player
 // is), plus up to 3 that played this session and are paused now.
@@ -43,8 +38,7 @@ export class NowpillService extends EventEmitter {
         this.knownIds = {};
         this.manualUntil = 0;
         this.popupOpen = false;
-        // On the lock screen: nothing that opens a window or reaches the
-        // session's files (see _lockSafe).
+        // On the lock screen: nothing that opens a window (see _lockSafe).
         this.locked = false;
         this.allActivities = [];
         this.activities = [];
@@ -55,13 +49,9 @@ export class NowpillService extends EventEmitter {
         this._preferredMediaKey = '';
 
         this.mpris = new MprisSource();
-        this.power = new PowerSource();
-        this.modes = new ModesSource();
-        this.privacy = new PrivacySource();
-        this.capture = new CaptureSource();
         this.weather = new WeatherSource(settings);
         this.art = new ArtSource();
-        this._sources = [this.mpris, this.power, this.modes, this.privacy, this.capture, this.weather, this.art];
+        this._sources = [this.mpris, this.weather, this.art];
         this._sourceIds = this._sources.map(s => s.connect('changed', () => {
             if (s === this.mpris)
                 this._syncLastPlaying();
@@ -84,7 +74,7 @@ export class NowpillService extends EventEmitter {
         this._update();
     }
 
-    // The settings, as the preference names NowbarModel.js knows.
+    // The settings, as the preference names model.js knows.
     _readPrefs() {
         const raw = {};
         for (const key of this._settings.settings_schema.list_keys())
@@ -138,24 +128,6 @@ export class NowpillService extends EventEmitter {
         playing = playing.slice(0, MAX_PLAYING_CARDS);
         paused.sort((a, b) => this._playedKeys[b.key] - this._playedKeys[a.key]);
         return playing.concat(paused.slice(0, MAX_PAUSED_CARDS));
-    }
-
-    // Names of the players around now, for the options' list.
-    get playerNames() {
-        const out = [];
-        for (const p of this.mpris.players) {
-            const n = (p.identity || p.desktopEntry || '').trim();
-            if (n && !p.isProxy && !out.includes(n))
-                out.push(n);
-        }
-        return out;
-    }
-
-    pauseAllMedia() {
-        for (const p of this.mpris.players) {
-            if (p.playing)
-                p.pause();
-        }
     }
 
     _mediaAction(key, action) {
@@ -242,34 +214,9 @@ export class NowpillService extends EventEmitter {
 
     // --- the list -------------------------------------------------------------
 
-    // Actions the Omarchy model offers that mean something else (or nothing)
-    // on GNOME.
-    _gnomeActions(a) {
-        if (a.id === 'screenshot') {
-            a.actions = [
-                {id: 'open', label: 'Open', icon: '\u{f03cc}', opensApp: true},
-                {id: 'copy', label: 'Copy', icon: '\u{f018f}'},
-                {id: 'folder', label: 'Folder', icon: '\u{f0770}', opensApp: true},
-            ];
-        } else if (a.id === 'recorded') {
-            a.actions = a.actions.filter(x => x.id !== 'copy');
-        }
-        return a;
-    }
-
     _collect() {
         const t = this.now;
         let list = [];
-        list.push(Model.recordingActivity(this.capture.recording, t));
-        if (this.capture.recorded)
-            list.push(this._gnomeActions(Model.recordedActivity(this.capture.recorded)));
-        if (this.capture.screenshot)
-            list.push(this._gnomeActions(Model.screenshotActivity(this.capture.screenshot)));
-        list.push(Model.privacyActivity(this.privacy.info(Model.cameraAppNames)));
-        list.push(Model.modesActivity(this.modes.info()));
-        const power = this.power.info();
-        list.push(Model.chargingActivity(power));
-        list.push(Model.batteryActivity(power));
         for (const p of this.mediaPlayers) {
             const info = p.info();
             const a = Model.mediaActivity(info);
@@ -292,7 +239,7 @@ export class NowpillService extends EventEmitter {
         if (this.prefs.modules.weather) {
             const w = this.weather.weather(t);
             const age = Model.weatherAge(this.weather.fetchedAt, t);
-            const card = Model.weatherActivity(w, false);
+            const card = Model.weatherActivity(w);
             if (card) {
                 card.age = age;
                 card.fetching = this.weather.fetching;
@@ -311,10 +258,10 @@ export class NowpillService extends EventEmitter {
     }
 
     // What the lock screen may do with an activity: no action that opens an
-    // app or a folder (it would open behind the lock), no copying a
-    // screenshot, no raising a player. act() only runs the actions left.
+    // app (it would open behind the lock), no raising a player. act() only
+    // runs the actions left.
     _lockSafe(a) {
-        a.actions = a.actions.filter(x => !x.opensApp && x.id !== 'copy');
+        a.actions = a.actions.filter(x => !x.opensApp);
         a.canRaise = false;
         return a;
     }
@@ -413,10 +360,7 @@ export class NowpillService extends EventEmitter {
     }
 
     _needsTick() {
-        const s = this;
-        return s.capture.recording.active || s.capture.hasCards ||
-            Object.keys(s.pushes).length > 0 ||
-            s.mpris.players.some(p => p.playing);
+        return Object.keys(this.pushes).length > 0 || this.mpris.players.some(p => p.playing);
     }
 
     // Once a second: the players' positions are asked for, and the list
@@ -427,7 +371,6 @@ export class NowpillService extends EventEmitter {
             if (this._destroyed)
                 return;
             this.now = Date.now();
-            this.capture.prune(this.now);
             this.pushes = Model.prunePushes(this.pushes, this.now);
             this._update();
         });
@@ -492,9 +435,7 @@ export class NowpillService extends EventEmitter {
 
     dismiss(activityId) {
         const a = this.activities.find(x => x.id === activityId);
-        // The camera/mic card only goes away by its own buttons (mute,
-        // or the app letting go): never hidden by a key, a click or D-Bus.
-        if (!a || a.ambient || a.module === 'privacy')
+        if (!a || a.ambient)
             return false;
         if (a.module === 'push')
             return this.removePush(a.id.slice(5));
@@ -524,42 +465,7 @@ export class NowpillService extends EventEmitter {
         if (!this._offers(activityId, actionId))
             return false;
         const a = this._find(activityId);
-        if (activityId === 'screenshot') {
-            const path = this.capture.screenshot?.path;
-            if (!path)
-                return false;
-            if (actionId === 'open')
-                launchUri(fileUri(path));
-            else if (actionId === 'copy')
-                copyImage(path, St);
-            else if (actionId === 'folder')
-                showInFolder(path);
-            return true;
-        } else if (activityId === 'recorded') {
-            const path = this.capture.recorded?.path;
-            if (!path)
-                return false;
-            if (actionId === 'open')
-                launchUri(fileUri(path));
-            else if (actionId === 'folder')
-                showInFolder(path);
-            return true;
-        } else if (activityId === 'recording' && actionId === 'stop') {
-            this.capture.stopRecording();
-            return true;
-        } else if (activityId === 'battery' && actionId === 'powerSaver') {
-            this.power.setPowerSaver();
-            return true;
-        } else if (activityId === 'privacy' && (actionId === 'muteMic' || actionId === 'unmuteMic')) {
-            this.privacy.setMicMuted(actionId === 'muteMic');
-            return true;
-        } else if (activityId === 'modes') {
-            if (actionId === 'dnd')
-                this.modes.setDnd(false);
-            else if (actionId === 'nightlight')
-                this.modes.turnOffNightlight();
-            return true;
-        } else if (a?.module === 'media') {
+        if (a?.module === 'media') {
             this._mediaAction(a.target, actionId);
             return true;
         } else if (activityId.startsWith('push:') && actionId === 'remove') {
