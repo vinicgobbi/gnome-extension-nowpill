@@ -38,8 +38,7 @@
   spacing: 6px;
 }
 
-/* The icon and the equalizer share one 16px slot: playing or paused, the
-   text doesn't move. */
+/* A fixed 16px slot: the text doesn't move, whatever the icon. */
 .nowpill-icon {
   icon-size: 16px;
   width: 16px;
@@ -79,9 +78,9 @@
   color: rgba(0, 0, 0, 0.55);
 }
 
-/* Music: the pill in the cover's color (set by the indicator, with the
-   text color that reads on it), with no progress line. Faded text in white
-   on a dark color, in black on a light one (.tint-light). */
+/* Music: the pill in the cover's color (set by the pill, with the text color
+   that reads on it). Faded text in white on a dark color, in black on a light
+   one (.tint-light). */
 .nowpill-pill.tinted .nowpill-count,
 .nowpill-pill.tinted.paused .nowpill-icon,
 .nowpill-pill.tinted.paused .nowpill-label {
