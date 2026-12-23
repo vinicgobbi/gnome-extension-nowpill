@@ -29,8 +29,7 @@ function weatherClient() {
     return ownClient;
 }
 
-// The sky's color for the card and the popup tint, like a cover for media
-// (same palette as Model.weatherColor).
+// The sky's color for the card and the popup tint, like a cover for media.
 function skyColor(icon, night) {
     if (/storm/.test(icon))
         return '#7b5cd6';

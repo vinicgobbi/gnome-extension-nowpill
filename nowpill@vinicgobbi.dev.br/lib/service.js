@@ -257,7 +257,7 @@ export class NowpillService extends EventEmitter {
         if (this.prefs.modules.weather) {
             const w = this.weather.weather(t);
             const age = Model.weatherAge(this.weather.fetchedAt, t);
-            const card = Model.weatherActivity(w, false);
+            const card = Model.weatherActivity(w);
             if (card) {
                 card.age = age;
                 card.fetching = this.weather.fetching;

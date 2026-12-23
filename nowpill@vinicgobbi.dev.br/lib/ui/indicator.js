@@ -142,9 +142,7 @@ class NowpillIndicator extends PanelMenu.Button {
         // Nothing to show: no pill, unless the options ask for the empty one.
         this.visible = !!a || s.prefs.whenEmpty === 'icon' || this.menu.isOpen;
         this._pill.show(a);
-        // The shared model names it the Now Bar, as the Omarchy plugin.
-        this.accessible_name = a ? Model.tooltipLabel(a, s.focusIndex, s.activities.length)
-            : 'Now Pill · nothing going on';
+        this.accessible_name = Model.tooltipLabel(a, s.focusIndex, s.activities.length);
         if (this.menu.isOpen)
             this._content.update();
     }
