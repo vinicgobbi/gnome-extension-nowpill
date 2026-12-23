@@ -130,24 +130,6 @@ export class NowpillService extends EventEmitter {
         return playing.concat(paused.slice(0, MAX_PAUSED_CARDS));
     }
 
-    // Names of the players around now, for the options' list.
-    get playerNames() {
-        const out = [];
-        for (const p of this.mpris.players) {
-            const n = (p.identity || p.desktopEntry || '').trim();
-            if (n && !p.isProxy && !out.includes(n))
-                out.push(n);
-        }
-        return out;
-    }
-
-    pauseAllMedia() {
-        for (const p of this.mpris.players) {
-            if (p.playing)
-                p.pause();
-        }
-    }
-
     _mediaAction(key, action) {
         const p = this.mpris.player(key);
         if (!p)
