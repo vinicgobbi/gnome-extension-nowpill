@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import * as Model from '../model.js';
@@ -142,14 +143,15 @@ class NowpillIndicator extends PanelMenu.Button {
         // Nothing to show: no pill, unless the options ask for the empty one.
         this.visible = !!a || s.prefs.whenEmpty === 'icon' || this.menu.isOpen;
         this._pill.show(a);
-        // The shared model names it the Now Bar, as the Omarchy plugin.
-        this.accessible_name = a ? Model.tooltipLabel(a, s.focusIndex, s.activities.length)
-            : 'Now Pill · nothing going on';
+        this.accessible_name = Model.tooltipLabel(a, s.focusIndex, s.activities.length);
         if (this.menu.isOpen)
             this._content.update();
     }
 
     _onDestroy() {
+        // Closing touches the pill and tells the service, so it has to happen
+        // while everything is still alive: destroying the menu closes it late.
+        this.menu.close(BoxPointer.PopupAnimation.NONE);
         this._service.disconnect(this._changedId);
         this._pill.destroy();
         this._content.destroy();

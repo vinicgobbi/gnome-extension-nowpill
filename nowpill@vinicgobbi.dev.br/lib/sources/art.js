@@ -1,4 +1,3 @@
-import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -6,14 +5,15 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 import * as Model from '../model.js';
 import {fetchBytes} from '../net.js';
-import {cacheDir} from '../util.js';
+import {Timeout, cacheDir} from '../util.js';
 
 // Cover art for the media cards, and the colors taken from it. The URL comes
-// from whatever is playing (a web page, through the browser), so the same
-// rules as the Omarchy plugin apply: https to a public host or a local file
-// only (Model.safeArtUrl), at most 8 MB and 4096 px, a real PNG/JPEG/GIF/WebP
-// by its first bytes, and no redirects. Only then is it handed to St.
-// Everything that touches the disk or decodes runs off the shell's thread.
+// from whatever is playing (a web page, through the browser), so it is
+// not trusted: https to a public host or a local file only
+// (Model.safeArtUrl), at most 8 MB and 4096 px, a real PNG/JPEG/GIF/WebP
+// by its first bytes, and no redirects. What the cards draw is a smaller
+// copy of it, made by coverHelper.js in a process of its own: decoding
+// would freeze the shell. Everything that touches the disk is async.
 
 Gio._promisify(Gio.Resolver.prototype, 'lookup_by_name_async');
 Gio._promisify(Gio.ProxyResolver.prototype, 'lookup_async');
@@ -22,11 +22,16 @@ Gio._promisify(Gio.File.prototype, 'read_async');
 Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async');
 Gio._promisify(Gio.InputStream.prototype, 'close_async');
-Gio._promisify(GdkPixbuf.Pixbuf, 'get_file_info_async', 'get_file_info_finish');
-Gio._promisify(GdkPixbuf.Pixbuf, 'new_from_stream_at_scale_async', 'new_from_stream_finish');
+Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DIMENSION = 4096;
+// The copy the cards draw: as big as the biggest card (the lock screen's) on
+// the monitor with the largest scale, up to 2x.
+const DRAWN_SIZE = 600;
+const MAX_SCALE = 2;
+const HELPER = GLib.filename_from_uri(GLib.Uri.resolve_relative(import.meta.url, '../coverHelper.js', GLib.UriFlags.NONE))[0];
+const HELPER_TIMEOUT_MS = 10 * 1000;
 const KEEP = 6;
 // A cover that failed (offline, say) is tried again after this long.
 const RETRY_MS = 60 * 1000;
@@ -50,41 +55,23 @@ function isPublicAddress(addr) {
         return false;
     const s = addr.to_string();
     // Model.isPrivateHost knows the IPv4 ranges GLib doesn't flag (CGNAT,
-    // benchmarking); IPv6 must be global unicast.
+    // benchmarking).
     if (addr.get_family() === Gio.SocketFamily.IPV4)
         return !Model.isPrivateHost(s);
-    return /^[23]/.test(s) && !s.startsWith('::ffff:');
+    return Model.isPublicIPv6(s);
 }
 
-// Builds the "count: (r,g,b) #RRGGBB" lines Model.accentFromHistogram reads
-// (ImageMagick's histogram format), from a small copy of the cover.
-function histogram(pixbuf) {
-    const n = pixbuf.get_n_channels();
-    const stride = pixbuf.get_rowstride();
-    const px = pixbuf.get_pixels();
-    const counts = new Map();
-    for (let y = 0; y < pixbuf.get_height(); y++) {
-        for (let x = 0; x < pixbuf.get_width(); x++) {
-            const i = y * stride + x * n;
-            if (n === 4 && px[i + 3] < 128)
-                continue;
-            // 4 bits per channel: 4096 buckets, close to ImageMagick's -colors.
-            const key = ((px[i] >> 4) << 8) | ((px[i + 1] >> 4) << 4) | (px[i + 2] >> 4);
-            counts.set(key, (counts.get(key) ?? 0) + 1);
-        }
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([key, count]) => {
-        const c = [(key >> 8) & 15, (key >> 4) & 15, key & 15].map(v => v * 17);
-        const hex = c.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
-        return `${count}: (${c.join(',')}) #${hex}`;
-    }).join('\n');
+function cancelled() {
+    return new GLib.Error(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED, 'cancelled');
 }
 
 export class ArtSource extends EventEmitter {
     constructor() {
         super();
-        this._cache = new Map(); // url -> {path, accent, base, remote} | {failed, retryAt}
-        this._pending = new Set();
+        this._cache = new Map(); // url -> {path, accent, base} | {failed, retryAt}
+        this._pending = new Map(); // url -> its Gio.Cancellable
+        this._jobs = []; // covers waiting for the helper, which takes one at a time
+        this._helper = null;
         this._cancellable = new Gio.Cancellable();
         this._dir = GLib.build_filenamev([cacheDir(), 'covers']);
         // Anything left behind by a previous session.
@@ -108,21 +95,36 @@ export class ArtSource extends EventEmitter {
         if (hit && Date.now() < hit.retryAt)
             return null;
         if (!this._pending.has(safe)) {
-            this._pending.add(safe);
-            this._load(safe).then(entry => this._store(safe, entry)).catch(e => {
-                if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+            const c = new Gio.Cancellable();
+            this._pending.set(safe, c);
+            this._load(safe, c).then(entry => this._store(safe, entry)).catch(e => {
+                if (!c.is_cancelled() && !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
                     console.debug(`Now Pill: cover ${safe}: ${e.message}`);
                     this._store(safe, {failed: true, retryAt: Date.now() + RETRY_MS});
                 }
-            }).finally(() => this._pending.delete(safe));
+            }).finally(() => {
+                if (this._pending.get(safe) === c)
+                    this._pending.delete(safe);
+            });
         }
         return null;
+    }
+
+    // Drops the covers on their way that none of `urls` asks for anymore.
+    keepOnly(urls) {
+        const wanted = new Set(urls.map(Model.safeArtUrl));
+        for (const [url, c] of this._pending) {
+            if (!wanted.has(url)) {
+                this._pending.delete(url);
+                c.cancel();
+            }
+        }
     }
 
     _store(url, entry) {
         // Landed after destroy(): nobody will show it, or delete it.
         if (this._cancellable.is_cancelled()) {
-            if (entry?.remote)
+            if (entry?.path)
                 GLib.unlink(entry.path);
             return;
         }
@@ -131,14 +133,13 @@ export class ArtSource extends EventEmitter {
         while (this._cache.size > KEEP) {
             const [oldUrl, old] = this._cache.entries().next().value;
             this._cache.delete(oldUrl);
-            if (old?.remote)
+            if (old?.path)
                 GLib.unlink(old.path);
         }
         this.emit('changed');
     }
 
-    async _load(url) {
-        const c = this._cancellable;
+    async _load(url, c) {
         let file, remote = false;
         if (/^file:\/\/\//i.test(url)) {
             file = Gio.File.new_for_uri(url);
@@ -172,30 +173,80 @@ export class ArtSource extends EventEmitter {
             const kind = imageKind(bytes.toArray());
             if (!kind)
                 throw new Error('not an image');
-            file = Gio.File.new_for_path(GLib.build_filenamev([this._dir, `${GLib.uuid_string_random()}.${kind}`]));
-            await file.replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.PRIVATE, c);
+            file = this._newFile(kind);
+            try {
+                await file.replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.PRIVATE, c);
+            } catch (e) {
+                GLib.unlink(file.get_path());
+                throw e;
+            }
             remote = true;
         }
-        const path = file.get_path();
+        const drawn = this._newFile('png').get_path();
         try {
-            const [format, width, height] = await GdkPixbuf.Pixbuf.get_file_info_async(path, c);
-            if (!format || width > MAX_DIMENSION || height > MAX_DIMENSION || width <= 0 || height <= 0)
-                throw new Error('unsupported or oversized image');
-            const stream = await file.read_async(GLib.PRIORITY_LOW, c);
-            let small;
-            try {
-                small = await GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, 48, 48, true, c);
-            } finally {
-                stream.close_async(GLib.PRIORITY_LOW, null).catch(() => {});
-            }
-            const hist = histogram(small);
+            const hist = await this._shrink(file.get_path(), drawn);
+            if (c.is_cancelled())
+                throw cancelled();
             const accent = Model.accentFromHistogram(hist);
-            return {path, remote, accent, base: accent ? Model.baseFromHistogram(hist) : ''};
+            return {path: drawn, accent, base: accent ? Model.baseFromHistogram(hist) : ''};
         } catch (e) {
-            if (remote)
-                GLib.unlink(path);
+            GLib.unlink(drawn);
             throw e;
+        } finally {
+            if (remote)
+                GLib.unlink(file.get_path());
         }
+    }
+
+    // The copy of `image` the cards draw goes to `copy`; resolves to its
+    // histogram.
+    _shrink(image, copy) {
+        return new Promise((resolve, reject) => {
+            this._jobs.push({image, copy, resolve, reject});
+            // A player changing covers faster than they decode: the oldest
+            // are off the screen by now (and asked for again if they aren't).
+            while (this._jobs.length > KEEP)
+                this._jobs.shift().reject(cancelled());
+            this._nextJob();
+        });
+    }
+
+    _nextJob() {
+        if (this._helper || !this._jobs.length)
+            return;
+        // The newest is the one on the screen.
+        const {image, copy, resolve, reject} = this._jobs.pop();
+        this._runHelper(image, copy).then(resolve, reject).finally(() => {
+            this._helper = null;
+            this._nextJob();
+        });
+    }
+
+    async _runHelper(image, copy) {
+        const scale = Math.max(1, ...Array.from({length: global.display.get_n_monitors()},
+            (_, i) => global.display.get_monitor_scale(i)));
+        const size = Math.ceil(DRAWN_SIZE * Math.min(scale, MAX_SCALE));
+        // (INHERIT_FDS lets GLib start it without a fork, which takes some 8 ms
+        // of the shell's thread.)
+        const helper = this._helper = Gio.Subprocess.new(
+            ['gjs', '-m', HELPER, image, copy, `${size}`, `${MAX_DIMENSION}`],
+            Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE | Gio.SubprocessFlags.INHERIT_FDS);
+        const timeout = new Timeout(HELPER_TIMEOUT_MS, () => helper.force_exit());
+        timeout.start();
+        try {
+            const [stdout] = await helper.communicate_utf8_async(null, null);
+            if (this._cancellable.is_cancelled())
+                throw cancelled();
+            if (!helper.get_successful())
+                throw new Error('unsupported or oversized image');
+            return stdout;
+        } finally {
+            timeout.stop();
+        }
+    }
+
+    _newFile(extension) {
+        return Gio.File.new_for_path(GLib.build_filenamev([this._dir, `${GLib.uuid_string_random()}.${extension}`]));
     }
 
     _clearDir() {
@@ -210,6 +261,9 @@ export class ArtSource extends EventEmitter {
 
     destroy() {
         this._cancellable.cancel();
+        this.keepOnly([]);
+        this._jobs.splice(0).forEach(job => job.reject(cancelled()));
+        this._helper?.force_exit();
         this._clearDir();
         this._cache.clear();
     }

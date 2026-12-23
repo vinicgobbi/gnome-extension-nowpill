@@ -43,13 +43,11 @@ export function label(text, styleClass, params = {}) {
 }
 
 // A button with an icon and/or a label.
-export function button({icon, text, styleClass = '', accessibleName, onClick, iconSize}) {
+export function button({icon, text, styleClass = '', accessibleName, onClick}) {
     const box = hbox({style_class: 'nowpill-btn-box', x_align: Clutter.ActorAlign.CENTER,
         y_align: Clutter.ActorAlign.CENTER});
-    if (icon) {
-        box.add_child(new St.Icon({icon_name: icon, style_class: 'nowpill-btn-icon',
-            ...(iconSize ? {icon_size: iconSize} : {})}));
-    }
+    if (icon)
+        box.add_child(new St.Icon({icon_name: icon, style_class: 'nowpill-btn-icon'}));
     if (text)
         box.add_child(label(text, 'nowpill-btn-label'));
     const b = new St.Button({
@@ -99,16 +97,58 @@ export class Bar {
     }
 }
 
-// An image file drawn by St (cover art, a screenshot), cropped to fill.
-// (St takes only lengths for background-position; cover centers anyway.)
-export function backgroundStyle(path) {
-    const uri = GLib.filename_to_uri(path, null).replace(/"/g, '%22');
-    return `background-image: url("${uri}"); background-size: cover;`;
-}
+// Cover art, cropped to fill, with the corners of its style (border-radius).
+// Not a CSS background-image: St keeps every image it ever drew, at full
+// size, until the shell quits. This one lets go of a cover as soon as
+// another takes its place.
+export const Cover = GObject.registerClass(
+class Cover extends St.DrawingArea {
+    _init(params) {
+        super._init(params);
+        this._image = null;
+        this.connect('destroy', () => this._drop());
+    }
 
-export function imageStyle(path, width, height, radius = 12) {
-    return `${backgroundStyle(path)} width: ${width}px; height: ${height}px; border-radius: ${radius}px;`;
-}
+    // `path`: a small PNG (ArtSource makes it), or '' for none.
+    setPath(path) {
+        this._drop();
+        if (path) {
+            try {
+                this._image = Cairo.ImageSurface.createFromPNG(path);
+            } catch (e) {
+                console.debug(`Now Pill: cover ${path}: ${e.message}`);
+            }
+        }
+        this.queue_repaint();
+    }
+
+    _drop() {
+        this._image?.finish();
+        this._image = null;
+    }
+
+    vfunc_repaint() {
+        const cr = this.get_context();
+        const [width, height] = this.get_surface_size();
+        if (this._image && width > 0 && height > 0) {
+            const w = this._image.getWidth();
+            const h = this._image.getHeight();
+            const r = Math.min(this.get_theme_node().get_border_radius(St.Corner.TOPLEFT), width / 2, height / 2);
+            cr.arc(r, r, r, Math.PI, 1.5 * Math.PI);
+            cr.arc(width - r, r, r, 1.5 * Math.PI, 2 * Math.PI);
+            cr.arc(width - r, height - r, r, 0, 0.5 * Math.PI);
+            cr.arc(r, height - r, r, 0.5 * Math.PI, Math.PI);
+            cr.closePath();
+            cr.clip();
+            const scale = Math.max(width / w, height / h);
+            cr.translate((width - w * scale) / 2, (height - h * scale) / 2);
+            cr.scale(scale, scale);
+            cr.setSourceSurface(this._image, 0, 0);
+            cr.paint();
+        }
+        cr.$dispose();
+    }
+});
 
 // --- apps ----------------------------------------------------------------------
 
@@ -262,7 +302,7 @@ export class Marquee {
             this.actor.add_effect(this._fade);
             this._strip.connect('notify::translation-x', () => this._syncFade());
         }
-        this.animate = true;
+        this._animate = true;
         this._markup = null;
         this._state = '';
         this._width = 0;
@@ -283,6 +323,13 @@ export class Marquee {
                 GLib.source_remove(this._checkId);
             this._checkId = 0;
         });
+    }
+
+    set animate(on) {
+        if (on === this._animate)
+            return;
+        this._animate = on;
+        this._queueCheck();
     }
 
     setMarkup(markup) {
@@ -323,8 +370,8 @@ export class Marquee {
         const room = this.actor.width;
         this._overflow = room > 0 && text > room + 1;
         const wanted = !this._once || this._pending || this._rounding;
-        const scroll = wanted && this.animate && this.actor.mapped && this._overflow;
-        if (room > 0 && (!this._overflow || !this.animate))
+        const scroll = wanted && this._animate && this.actor.mapped && this._overflow;
+        if (room > 0 && (!this._overflow || !this._animate))
             this._pending = false;
         const state = scroll ? `scroll:${text}` : 'still';
         if (state !== this._state) {

@@ -4,7 +4,7 @@
 # atualizações (.github/dependabot.yml).
 #
 #   1. test    — testes do modelo (GJS), sintaxe dos módulos e o
-#                stylesheet-light.css em dia com o stylesheet.css
+#                stylesheet-light.css e -dark.css em dia com o stylesheet.css
 #   2. bump    — commitizen vê pelos Conventional Commits se há release (algum
 #                feat/fix/BREAKING desde a última); se houver, a versão
 #                inteira sobe um, como nas extensões do GNOME: atualiza o
@@ -43,11 +43,12 @@ jobs:
       # Os módulos importam gi:// e resource://, que só existem dentro do
       # GNOME Shell: aqui, só a sintaxe.
       - run: for f in $(find nowpill@vinicgobbi.dev.br -name '*.js'); do node --check --input-type=module < "$f" || exit 1; done
-      - name: stylesheet-light.css gerado
+      - name: stylesheet-light.css e -dark.css gerados
         run: |
           make styles
           git diff --exit-code -- nowpill@vinicgobbi.dev.br/stylesheet-light.css \
-            || { echo "::error::rode make styles e comite o stylesheet-light.css"; exit 1; }
+            nowpill@vinicgobbi.dev.br/stylesheet-dark.css \
+            || { echo "::error::rode make styles e comite os arquivos gerados"; exit 1; }
 
   bump:
     needs: test
@@ -61,10 +62,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install commitizen==4.19.1
+      # Versões e hashes fixados, inclusive das dependências do commitizen. Só
+      # wheels: compilar um sdist baixaria ferramentas sem conferir o hash.
+      - run: |
+          pip install --require-hashes --only-binary :all: -r .github/release/requirements.txt
       - id: result
         run: |
           git config user.name "github-actions[bot]"

@@ -29,12 +29,6 @@
   color: #ffffff;
 }
 
-.nowpill-pill.charging {
-  background-gradient-direction: horizontal;
-  background-gradient-start: rgba(53, 132, 228, 0.45);
-  background-gradient-end: rgba(46, 194, 126, 0.45);
-}
-
 .nowpill-pill.paused .nowpill-icon,
 .nowpill-pill.paused .nowpill-label {
   color: rgba(255, 255, 255, 0.6);
@@ -44,8 +38,7 @@
   spacing: 6px;
 }
 
-/* The icon and the equalizer share one 16px slot: playing or paused, the
-   text doesn't move. */
+/* A fixed 16px slot: the text doesn't move, whatever the icon. */
 .nowpill-icon {
   icon-size: 16px;
   width: 16px;
@@ -85,9 +78,9 @@
   color: rgba(0, 0, 0, 0.55);
 }
 
-/* Music: the pill in the cover's color (set by the indicator, with the
-   text color that reads on it), with no progress line. Faded text in white
-   on a dark color, in black on a light one (.tint-light). */
+/* Music: the pill in the cover's color (set by the pill, with the text color
+   that reads on it). Faded text in white on a dark color, in black on a light
+   one (.tint-light). */
 .nowpill-pill.tinted .nowpill-count,
 .nowpill-pill.tinted.paused .nowpill-icon,
 .nowpill-pill.tinted.paused .nowpill-label {
@@ -660,6 +653,11 @@
   background-gradient-end: #f8e45c;
 }
 
+.nowpill-weather-credit {
+  font-size: 0.85em;
+  color: rgba(0, 0, 0, 0.6);
+}
+
 .nowpill-weather-rain {
   spacing: 8px;
   padding: 6px 12px;
@@ -1082,6 +1080,11 @@
   background-gradient-direction: horizontal;
   background-gradient-start: #62a0ea;
   background-gradient-end: #f8e45c;
+}
+
+.nowpill-lock .nowpill-weather-credit {
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .nowpill-lock .nowpill-weather-rain {

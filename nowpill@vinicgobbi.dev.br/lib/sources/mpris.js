@@ -3,6 +3,8 @@ import GLib from 'gi://GLib';
 
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
+import * as Model from '../model.js';
+
 // Every MPRIS player on the session bus, as plain objects the service turns
 // into media activities (see Model.mediaActivity). MPRIS doesn't push the
 // position, so the service asks for it (refreshPositions) once a second while
@@ -99,8 +101,9 @@ class Player extends EventEmitter {
         return this._root?.Identity ?? '';
     }
 
+    // Cut short: the app search that takes it runs on the shell's thread.
     get desktopEntry() {
-        return this._root?.DesktopEntry ?? '';
+        return Model.clean(this._root?.DesktopEntry, 120);
     }
 
     // What the service and the model know players by.
@@ -125,7 +128,7 @@ class Player extends EventEmitter {
             return {};
         const out = {};
         for (const [k, v] of Object.entries(m))
-            out[k] = unpack(v);
+            out[k] = Model.metadataValue(unpack(v));
         this._metadata = out;
         return out;
     }
@@ -172,7 +175,7 @@ class Player extends EventEmitter {
     info() {
         const p = this._player;
         const m = this.metadata;
-        const artist = Array.isArray(m['xesam:artist']) ? m['xesam:artist'].slice(0, 8).join(', ')
+        const artist = Array.isArray(m['xesam:artist']) ? m['xesam:artist'].join(', ')
             : String(m['xesam:artist'] ?? '');
         const length = this.length;
         const canControl = p.CanControl !== false;
@@ -243,14 +246,6 @@ class Player extends EventEmitter {
             p.PauseAsync().catch(() => {});
         else if (p.CanPlay)
             p.PlayAsync().catch(() => {});
-    }
-
-    play() {
-        this._player?.PlayAsync().catch(() => {});
-    }
-
-    pause() {
-        this._player?.PauseAsync().catch(() => {});
     }
 
     next() {

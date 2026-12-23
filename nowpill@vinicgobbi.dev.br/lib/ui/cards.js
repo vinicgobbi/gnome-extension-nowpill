@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -7,10 +8,10 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 
 import * as Model from '../model.js';
 import {iconFor} from '../icons.js';
-import {Bar, Marquee, WaveSlider, appFor, backgroundStyle, button, hbox, imageStyle, label, vbox} from './widgets.js';
+import {Bar, Cover, Marquee, WaveSlider, appFor, button, hbox, label, vbox} from './widgets.js';
 
 // The popup's cards, one kind per look: Card for most activities,
-// MediaCard for a player, WeatherCard for the Now Brief. Each is built once
+// MediaCard for a player, WeatherCard for the weather. Each is built once
 // for an activity and then `update(a)`d every second, so nothing under the
 // pointer is rebuilt while it counts.
 //
@@ -28,7 +29,7 @@ function runAction(ctx, a, action) {
     ctx.service.act(a.id, action.id);
 }
 
-export class Card {
+class Card {
     constructor(ctx, a) {
         this._ctx = ctx;
         this.actor = vbox({style_class: 'nowpill-card', x_expand: true});
@@ -46,8 +47,6 @@ export class Card {
         head.add_child(texts);
         this.actor.add_child(head);
 
-        this._image = new St.Widget({style_class: 'nowpill-card-image', x_align: Clutter.ActorAlign.CENTER});
-        this.actor.add_child(this._image);
         this._bar = new Bar('nowpill-card-progress');
         this.actor.add_child(this._bar.actor);
         this._details = vbox({style_class: 'nowpill-card-details'});
@@ -68,11 +67,6 @@ export class Card {
         this._subtitle.text = a.subtitle || '';
         this._subtitle.visible = !!a.subtitle;
 
-        this._image.visible = !!a.image;
-        if (a.image && this._imagePath !== a.image) {
-            this._imagePath = a.image;
-            this._image.style = imageStyle(a.image, 300, 168);
-        }
         this._bar.set(a.progress, a.color, this._ctx.service.prefs.animations && this.actor.mapped);
 
         const details = a.details.join('\n');
@@ -136,7 +130,7 @@ export class MediaCard {
         this._ctx = ctx;
         this.actor = new St.Widget({style_class: 'nowpill-card nowpill-media', x_expand: true,
             layout_manager: new Clutter.BinLayout()});
-        this._bg = new St.Widget({style_class: 'nowpill-media-bg', x_expand: true, y_expand: true, visible: false});
+        this._bg = new Cover({style_class: 'nowpill-media-bg', x_expand: true, y_expand: true, visible: false});
         this._scrim = new St.Widget({style_class: 'nowpill-media-scrim', x_expand: true, y_expand: true, visible: false});
         const body = vbox({style_class: 'nowpill-media-body', x_expand: true});
         this.actor.add_child(this._bg);
@@ -325,7 +319,7 @@ export class MediaCard {
         const path = a.art?.path ?? '';
         if (path !== this._coverPath) {
             this._coverPath = path;
-            this._style(this._bg, path ? backgroundStyle(path) : null);
+            this._bg.setPath(path);
             this._bg.visible = this._scrim.visible = !!path;
             if (path)
                 this._surface.add_style_class_name('has-cover');
@@ -402,7 +396,7 @@ export class MediaCard {
 // On the lock screen, as on One UI's: the cover is the card, with the app
 // and "title • artist" over it, and the seek bar and the controls sit under
 // it, on the wallpaper. No volume: that one stays in the session.
-export class LockMediaCard extends MediaCard {
+class LockMediaCard extends MediaCard {
     constructor(ctx, a) {
         super(ctx, a);
         const cover = this.actor;
@@ -429,7 +423,7 @@ export class LockMediaCard extends MediaCard {
 
 // --- weather -------------------------------------------------------------------
 
-export class WeatherCard {
+class WeatherCard {
     constructor(ctx, a) {
         this._ctx = ctx;
         this.actor = vbox({style_class: 'nowpill-card nowpill-weather', x_expand: true});
@@ -476,8 +470,14 @@ export class WeatherCard {
         this.actor.add_child(this._days);
 
         const foot = hbox({style_class: 'nowpill-weather-foot'});
-        this._age = label('', 'nowpill-card-detail', {x_expand: true});
-        foot.add_child(this._age);
+        const source = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._age = label('', 'nowpill-card-detail');
+        source.add_child(this._age);
+        // Never cut: it wraps instead.
+        this._credit = label('', 'nowpill-weather-credit');
+        this._credit.clutter_text.set({ellipsize: Pango.EllipsizeMode.NONE, line_wrap: true});
+        source.add_child(this._credit);
+        foot.add_child(source);
         foot.add_child(button({icon: 'view-refresh-symbolic', styleClass: 'flat', accessibleName: 'Refresh',
             onClick: () => ctx.service.weather.refresh()}));
         this.actor.add_child(foot);
@@ -498,6 +498,8 @@ export class WeatherCard {
             this._rainIcon.icon_name = iconFor(a.rain.icon, 'weather');
             this._rainLabel.text = a.rain.text;
         }
+        this._credit.text = w.attribution;
+        this._credit.visible = !!w.attribution;
         const today = w.days[0];
         this._range.text = today ? `H ${today.max}°  L ${today.min}°` : '';
 

@@ -1,7 +1,12 @@
-# Propõe PRs atualizando as actions (fixadas por SHA no workflow).
+# Propõe PRs atualizando as actions (fixadas por SHA no workflow) e as
+# dependências Python do release (fixadas por hash).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /.github/release
     schedule:
       interval: weekly

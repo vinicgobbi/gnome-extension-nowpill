@@ -1,13 +1,13 @@
 import Gio from 'gi://Gio';
 
-// The Now Pill on the session bus, for scripts and keyboard shortcuts: what
-// `omarchy-shell nowbar <method>` does on Omarchy.
+// The Now Pill on the session bus, for scripts and keyboard shortcuts (the
+// README documents the methods and the fields of Push).
 //
 //   gdbus call --session --dest br.dev.vinicgobbi.NowPill \
 //     --object-path /br/dev/vinicgobbi/NowPill --method br.dev.vinicgobbi.NowPill.Next
 
-export const BUS_NAME = 'br.dev.vinicgobbi.NowPill';
-export const OBJECT_PATH = '/br/dev/vinicgobbi/NowPill';
+const BUS_NAME = 'br.dev.vinicgobbi.NowPill';
+const OBJECT_PATH = '/br/dev/vinicgobbi/NowPill';
 
 const Iface = `
 <node>
