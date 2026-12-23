@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
@@ -28,6 +29,7 @@ export class NowpillService extends EventEmitter {
     constructor(settings) {
         super();
         this._settings = settings;
+        this._notifications = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         this.prefs = this._readPrefs();
         this.now = Date.now();
 
@@ -268,6 +270,14 @@ export class NowpillService extends EventEmitter {
         return a;
     }
 
+    // Scripts' activities follow GNOME's switch for notifications on the lock
+    // screen. They stay in allActivities, for the scripts that act on them.
+    _showable(list) {
+        if (!this.locked || this._notifications.get_boolean('show-in-lock-screen'))
+            return list;
+        return list.filter(a => a.module !== 'push');
+    }
+
     setLocked(locked) {
         if (this.locked === locked)
             return;
@@ -290,8 +300,9 @@ export class NowpillService extends EventEmitter {
         const pruned = Model.pruneDismissed(this.dismissed, this.allActivities);
         if (pruned !== this.dismissed)
             this.dismissed = pruned;
-        this.activities = Model.keepOrder(Model.visibleActivities(this.allActivities, this.prefs, this.dismissed), this.heldOrder);
-        this.hiddenList = Model.hiddenActivities(this.allActivities, this.prefs, this.dismissed);
+        const shown = this._showable(this.allActivities);
+        this.activities = Model.keepOrder(Model.visibleActivities(shown, this.prefs, this.dismissed), this.heldOrder);
+        this.hiddenList = Model.hiddenActivities(shown, this.prefs, this.dismissed);
 
         const now = Date.now();
         this.focusId = Model.resolveFocus({
