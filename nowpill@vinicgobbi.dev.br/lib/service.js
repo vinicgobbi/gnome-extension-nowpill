@@ -132,6 +132,11 @@ export class NowpillService extends EventEmitter {
         return playing.concat(paused.slice(0, MAX_PAUSED_CARDS));
     }
 
+    // The ones whose position moves something on the screen (and in Status).
+    get _playingShown() {
+        return this.prefs.modules.media ? this.mediaPlayers.filter(p => p.playing) : [];
+    }
+
     _mediaAction(key, action) {
         const p = this.mpris.player(key);
         if (!p)
@@ -373,13 +378,13 @@ export class NowpillService extends EventEmitter {
     }
 
     _needsTick() {
-        return Object.keys(this.pushes).length > 0 || this.mpris.players.some(p => p.playing);
+        return Object.keys(this.pushes).length > 0 || this._playingShown.length > 0;
     }
 
     // Once a second: the players' positions are asked for, and the list
     // updated once they're all in (not once now and again per answer).
     _tick() {
-        const asked = this.mpris.players.filter(p => p.playing).map(p => p.refreshPosition(true));
+        const asked = this._playingShown.map(p => p.refreshPosition(true));
         Promise.all(asked).then(() => {
             if (this._destroyed)
                 return;
