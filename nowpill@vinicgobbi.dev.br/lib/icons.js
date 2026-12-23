@@ -7,7 +7,7 @@ const MODULES = {
     weather: 'weather-overcast-symbolic',
 };
 
-export const FALLBACK = 'view-reveal-symbolic';
+const FALLBACK = 'view-reveal-symbolic';
 
 // The pill with nothing going on.
 export const IDLE = 'view-more-horizontal-symbolic';
