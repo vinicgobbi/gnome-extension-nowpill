@@ -247,6 +247,14 @@ test('isPrivateHost knows the local ranges', () => {
         equal(M.isPrivateHost(host), false);
 });
 
+test('isPublicIPv6: global unicast, without the tunnels that carry an IPv4', () => {
+    for (const s of ['2002:7f00:1::', '2002:c0a8:1::1', '2001:0:4136:e378:8000:63bf:3fff:fdd2', '2001::1',
+        '::1', '::ffff:127.0.0.1', '::ffff:8.8.8.8', 'fd00::1', 'fe80::1', '64:ff9b::808:808', '2::1', ''])
+        ok(!M.isPublicIPv6(s), `accepted ${s}`);
+    for (const s of ['2606:4700::1111', '2001:4860:4860::8888', '2001:db8::1', '2a00:1450:4001::1'])
+        ok(M.isPublicIPv6(s), `refused ${s}`);
+});
+
 test('accentFromHistogram picks the vivid color and keeps it readable', () => {
     const accent = M.accentFromHistogram([
         '  5000: (10,10,12) #0A0A0C srgb(4%,4%,5%)',

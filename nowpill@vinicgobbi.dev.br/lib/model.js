@@ -221,6 +221,14 @@ export function isPrivateHost(host) {
   return false
 }
 
+// An IPv6 address, as GLib writes it, on the public internet: global unicast
+// (2000::/3). 6to4 (2002::/16) and Teredo (2001::/32) are left out, since
+// they carry an IPv4 address that may be a local one.
+export function isPublicIPv6(address) {
+  var s = String(address || "").toLowerCase()
+  return /^[23][0-9a-f]{3}:/.test(s) && !/^(2002:|2001:(0{0,4}):)/.test(s)
+}
+
 // Cover art URL that is safe to load: https to a public host, or
 // a local file. Anything else (http, data:, internal hosts...) becomes "".
 // Otherwise a web page playing audio could make the shell request any URL.
