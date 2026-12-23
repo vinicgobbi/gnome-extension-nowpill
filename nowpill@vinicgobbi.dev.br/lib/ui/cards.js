@@ -7,7 +7,7 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 
 import * as Model from '../model.js';
 import {iconFor} from '../icons.js';
-import {Bar, Marquee, WaveSlider, appFor, backgroundStyle, button, hbox, label, vbox} from './widgets.js';
+import {Bar, Cover, Marquee, WaveSlider, appFor, button, hbox, label, vbox} from './widgets.js';
 
 // The popup's cards, one kind per look: Card for most activities,
 // MediaCard for a player, WeatherCard for the weather. Each is built once
@@ -129,7 +129,7 @@ export class MediaCard {
         this._ctx = ctx;
         this.actor = new St.Widget({style_class: 'nowpill-card nowpill-media', x_expand: true,
             layout_manager: new Clutter.BinLayout()});
-        this._bg = new St.Widget({style_class: 'nowpill-media-bg', x_expand: true, y_expand: true, visible: false});
+        this._bg = new Cover({style_class: 'nowpill-media-bg', x_expand: true, y_expand: true, visible: false});
         this._scrim = new St.Widget({style_class: 'nowpill-media-scrim', x_expand: true, y_expand: true, visible: false});
         const body = vbox({style_class: 'nowpill-media-body', x_expand: true});
         this.actor.add_child(this._bg);
@@ -318,7 +318,7 @@ export class MediaCard {
         const path = a.art?.path ?? '';
         if (path !== this._coverPath) {
             this._coverPath = path;
-            this._style(this._bg, path ? backgroundStyle(path) : null);
+            this._bg.setPath(path);
             this._bg.visible = this._scrim.visible = !!path;
             if (path)
                 this._surface.add_style_class_name('has-cover');
