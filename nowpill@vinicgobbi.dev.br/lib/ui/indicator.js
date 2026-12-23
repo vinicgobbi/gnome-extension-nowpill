@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import * as Model from '../model.js';
@@ -148,6 +149,9 @@ class NowpillIndicator extends PanelMenu.Button {
     }
 
     _onDestroy() {
+        // Closing touches the pill and tells the service, so it has to happen
+        // while everything is still alive: destroying the menu closes it late.
+        this.menu.close(BoxPointer.PopupAnimation.NONE);
         this._service.disconnect(this._changedId);
         this._pill.destroy();
         this._content.destroy();
