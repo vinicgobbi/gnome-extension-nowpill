@@ -101,8 +101,9 @@ class Player extends EventEmitter {
         return this._root?.Identity ?? '';
     }
 
+    // Cut short: the app search that takes it runs on the shell's thread.
     get desktopEntry() {
-        return this._root?.DesktopEntry ?? '';
+        return Model.clean(this._root?.DesktopEntry, 120);
     }
 
     // What the service and the model know players by.
