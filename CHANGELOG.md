@@ -1,3 +1,45 @@
+## v4 (2026-12-23)
+
+### BREAKING CHANGE
+
+- o campo icon do Push aceita só o nome de um ícone
+simbólico (minúsculas, dígitos e hífens, até 64 caracteres, terminando
+em "-symbolic"). Glifos e qualquer outro valor são ignorados, e a
+atividade usa o ícone padrão do estado.
+- as atividades recording, screenshot, privacy, modes e
+charging deixam de existir, junto com as chaves module-* e as ações
+delas no D-Bus (Focus e Act retornam false).
+
+### Feat
+
+- **push**: usa nomes de ícones simbólicos do GNOME
+- remove as atividades que o GNOME já mostra
+
+### Fix
+
+- **ui**: para as animações com o monitor desligado
+- **styles**: recarrega o estilo ao trocar de tema
+- **weather**: mostra o crédito do provedor no card do clima
+- **service**: ignora propriedades herdadas nos ids dos pushes
+- **mpris**: limita o tamanho do DesktopEntry
+- **art**: recusa endereços IPv6 de túnel
+- **mpris**: aceita só texto e número nos metadados
+- **service**: segue a opção de notificações na tela bloqueada
+- **art**: limita o tempo do download das capas
+- **indicator**: fecha o popup antes de destruir a pílula
+
+### Refactor
+
+- torna internos os exports usados só no próprio arquivo
+- remove métodos, campos e parâmetros sem uso
+- **service**: remove métodos sem uso
+- **model**: torna o model.js código-fonte do projeto
+
+### Perf
+
+- **service**: para o ticker sem player exibido tocando
+- **art**: prepara as capas fora do gnome-shell
+
 ## v3 (2026-12-21)
 
 ### Fix
