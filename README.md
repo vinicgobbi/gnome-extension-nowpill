@@ -113,8 +113,8 @@ the `gdbus call` above (for example with `...NowPill.Toggle`).
 - `lib/model.js` holds the logic that doesn't depend on the shell (activities,
   their order and focus, Push validation, colors, preferences).
 - `make test` runs its tests under GJS.
-- `make styles` rebuilds `stylesheet-light.css` from `stylesheet.css`: edit
-  only the latter.
+- `make styles` rebuilds `stylesheet-light.css` and `stylesheet-dark.css` from
+  `stylesheet.css`: edit only the last one.
 - `make nested` runs a GNOME Shell in a window with the extension installed
   (it needs mutter's development kit).
 - `make pack` builds the zip for extensions.gnome.org.

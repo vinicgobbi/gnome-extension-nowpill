@@ -17,11 +17,11 @@ Todo PR precisa passar por estas verificações:
 ```bash
 make test       # testes do modelo
 make schemas    # compila o schema das configurações
-make styles     # recria o stylesheet-light.css
+make styles     # recria o stylesheet-light.css e o stylesheet-dark.css
 git status --short
 ```
 
-Depois de `make styles`, o `stylesheet-light.css` só pode aparecer alterado se o `stylesheet.css` também mudou. Nesse caso, inclua os dois no commit.
+Depois de `make styles`, o `stylesheet-light.css` e o `stylesheet-dark.css` só podem aparecer alterados se o `stylesheet.css` também mudou. Nesse caso, inclua os três no commit.
 
 Verifique também a sintaxe de todos os arquivos JavaScript. O comando não deve mostrar nada:
 
@@ -45,4 +45,4 @@ done
 | --- | --- |
 | `CHANGELOG.md` | o workflow de release |
 | `version-name`, no `metadata.json` | o workflow de release |
-| `stylesheet-light.css` | `make styles`, a partir do `stylesheet.css` |
+| `stylesheet-light.css` e `stylesheet-dark.css` | `make styles`, a partir do `stylesheet.css` |
