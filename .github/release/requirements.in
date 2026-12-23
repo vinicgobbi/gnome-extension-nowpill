@@ -1,4 +1,4 @@
 # Dependências Python do job "bump" (.github/workflows/release.yml).
 # O requirements.txt é gerado a partir deste arquivo, com Python 3.12:
 #   cd .github/release && pip-compile --generate-hashes --strip-extras requirements.in
-commitizen==4.19.1
+commitizen==4.20.5
