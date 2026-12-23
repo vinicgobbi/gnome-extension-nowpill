@@ -217,7 +217,9 @@ export class NowpillService extends EventEmitter {
     _collect() {
         const t = this.now;
         let list = [];
-        for (const p of this.mediaPlayers) {
+        const players = this.mediaPlayers;
+        this.art.keepOnly(this.prefs.modules.media ? players.map(p => p.artUrl) : []);
+        for (const p of players) {
             const info = p.info();
             const a = Model.mediaActivity(info);
             if (!a)

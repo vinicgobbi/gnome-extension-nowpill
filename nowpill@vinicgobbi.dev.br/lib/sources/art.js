@@ -69,7 +69,7 @@ export class ArtSource extends EventEmitter {
     constructor() {
         super();
         this._cache = new Map(); // url -> {path, accent, base} | {failed, retryAt}
-        this._pending = new Set();
+        this._pending = new Map(); // url -> its Gio.Cancellable
         this._jobs = []; // covers waiting for the helper, which takes one at a time
         this._helper = null;
         this._cancellable = new Gio.Cancellable();
@@ -95,15 +95,30 @@ export class ArtSource extends EventEmitter {
         if (hit && Date.now() < hit.retryAt)
             return null;
         if (!this._pending.has(safe)) {
-            this._pending.add(safe);
-            this._load(safe).then(entry => this._store(safe, entry)).catch(e => {
-                if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+            const c = new Gio.Cancellable();
+            this._pending.set(safe, c);
+            this._load(safe, c).then(entry => this._store(safe, entry)).catch(e => {
+                if (!c.is_cancelled() && !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
                     console.debug(`Now Pill: cover ${safe}: ${e.message}`);
                     this._store(safe, {failed: true, retryAt: Date.now() + RETRY_MS});
                 }
-            }).finally(() => this._pending.delete(safe));
+            }).finally(() => {
+                if (this._pending.get(safe) === c)
+                    this._pending.delete(safe);
+            });
         }
         return null;
+    }
+
+    // Drops the covers on their way that none of `urls` asks for anymore.
+    keepOnly(urls) {
+        const wanted = new Set(urls.map(Model.safeArtUrl));
+        for (const [url, c] of this._pending) {
+            if (!wanted.has(url)) {
+                this._pending.delete(url);
+                c.cancel();
+            }
+        }
     }
 
     _store(url, entry) {
@@ -124,8 +139,7 @@ export class ArtSource extends EventEmitter {
         this.emit('changed');
     }
 
-    async _load(url) {
-        const c = this._cancellable;
+    async _load(url, c) {
         let file, remote = false;
         if (/^file:\/\/\//i.test(url)) {
             file = Gio.File.new_for_uri(url);
@@ -160,12 +174,19 @@ export class ArtSource extends EventEmitter {
             if (!kind)
                 throw new Error('not an image');
             file = this._newFile(kind);
-            await file.replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.PRIVATE, c);
+            try {
+                await file.replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.PRIVATE, c);
+            } catch (e) {
+                GLib.unlink(file.get_path());
+                throw e;
+            }
             remote = true;
         }
         const drawn = this._newFile('png').get_path();
         try {
             const hist = await this._shrink(file.get_path(), drawn);
+            if (c.is_cancelled())
+                throw cancelled();
             const accent = Model.accentFromHistogram(hist);
             return {path: drawn, accent, base: accent ? Model.baseFromHistogram(hist) : ''};
         } catch (e) {
@@ -240,6 +261,7 @@ export class ArtSource extends EventEmitter {
 
     destroy() {
         this._cancellable.cancel();
+        this.keepOnly([]);
         this._jobs.splice(0).forEach(job => job.reject(cancelled()));
         this._helper?.force_exit();
         this._clearDir();

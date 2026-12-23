@@ -2,11 +2,16 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 
+import {Timeout} from './util.js';
+
 Gio._promisify(Soup.Session.prototype, 'send_async');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async');
 Gio._promisify(Gio.InputStream.prototype, 'close_async');
 
 const CHUNK = 64 * 1024;
+// For the whole request: the session's own timeout starts over with every
+// piece that arrives.
+const TOTAL_TIMEOUT_MS = 30 * 1000;
 
 let session = null;
 
@@ -37,6 +42,12 @@ export async function fetchBytes(url, {maxBytes = 1024 * 1024, noRedirect = fals
     const own = new Gio.Cancellable();
     const linkId = cancellable?.connect(() => own.cancel()) ?? 0;
     let refused = false;
+    let late = false;
+    const deadline = new Timeout(TOTAL_TIMEOUT_MS, () => {
+        late = true;
+        own.cancel();
+    });
+    deadline.start();
     if (checkAddress) {
         msg.connect('network-event', (m, event, conn) => {
             if (event !== Gio.SocketClientEvent.CONNECTED || !(conn instanceof Gio.SocketConnection))
@@ -88,8 +99,11 @@ export async function fetchBytes(url, {maxBytes = 1024 * 1024, noRedirect = fals
     } catch (e) {
         if (refused)
             throw new Error('host is on the local network');
+        if (late)
+            throw new Error('took too long');
         throw e;
     } finally {
+        deadline.stop();
         if (linkId)
             cancellable.disconnect(linkId);
         stream?.close_async(GLib.PRIORITY_DEFAULT, null).catch(() => {});
