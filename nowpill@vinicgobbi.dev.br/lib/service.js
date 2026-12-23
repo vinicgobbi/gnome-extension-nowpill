@@ -8,6 +8,7 @@ import {Timeout} from './util.js';
 import {MprisSource} from './sources/mpris.js';
 import {WeatherSource, rainNote} from './sources/weather.js';
 import {ArtSource} from './sources/art.js';
+import {DisplaySource} from './sources/display.js';
 
 // Collects every live source into one list of activities (see model.js) and
 // keeps which one has the focus: MPRIS players, the weather and what scripts
@@ -30,6 +31,7 @@ export class NowpillService extends EventEmitter {
         super();
         this._settings = settings;
         this._notifications = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
+        this.display = new DisplaySource();
         this.prefs = this._readPrefs();
         this.now = Date.now();
 
@@ -52,10 +54,12 @@ export class NowpillService extends EventEmitter {
         this.mpris = new MprisSource();
         this.weather = new WeatherSource(settings);
         this.art = new ArtSource();
-        this._sources = [this.mpris, this.weather, this.art];
+        this._sources = [this.mpris, this.weather, this.art, this.display];
         this._sourceIds = this._sources.map(s => s.connect('changed', () => {
             if (s === this.mpris)
                 this._syncLastPlaying();
+            else if (s === this.display)
+                this.prefs = this._readPrefs();
             this._queueUpdate();
         }));
 
@@ -75,12 +79,15 @@ export class NowpillService extends EventEmitter {
         this._update();
     }
 
-    // The settings, as the preference names model.js knows.
+    // The settings, as the preference names model.js knows. Nothing is animated
+    // while the monitors are off.
     _readPrefs() {
         const raw = {};
         for (const key of this._settings.settings_schema.list_keys())
             raw[camel(key)] = this._settings.get_value(key).recursiveUnpack();
-        return Model.normalizePrefs(raw);
+        const prefs = Model.normalizePrefs(raw);
+        prefs.animations &&= !this.display.off;
+        return prefs;
     }
 
     // --- media ---------------------------------------------------------------
