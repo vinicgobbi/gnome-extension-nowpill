@@ -302,7 +302,7 @@ export class Marquee {
             this.actor.add_effect(this._fade);
             this._strip.connect('notify::translation-x', () => this._syncFade());
         }
-        this.animate = true;
+        this._animate = true;
         this._markup = null;
         this._state = '';
         this._width = 0;
@@ -323,6 +323,13 @@ export class Marquee {
                 GLib.source_remove(this._checkId);
             this._checkId = 0;
         });
+    }
+
+    set animate(on) {
+        if (on === this._animate)
+            return;
+        this._animate = on;
+        this._queueCheck();
     }
 
     setMarkup(markup) {
@@ -363,8 +370,8 @@ export class Marquee {
         const room = this.actor.width;
         this._overflow = room > 0 && text > room + 1;
         const wanted = !this._once || this._pending || this._rounding;
-        const scroll = wanted && this.animate && this.actor.mapped && this._overflow;
-        if (room > 0 && (!this._overflow || !this.animate))
+        const scroll = wanted && this._animate && this.actor.mapped && this._overflow;
+        if (room > 0 && (!this._overflow || !this._animate))
             this._pending = false;
         const state = scroll ? `scroll:${text}` : 'still';
         if (state !== this._state) {
