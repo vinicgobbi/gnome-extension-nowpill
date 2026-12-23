@@ -51,7 +51,9 @@ seek on a media card, `x` hide, `u` show hidden, `c` options, `q`/Esc close.
 A bigger pill sits at the top of the lock screen. Click it to open the cards
 under it (the clock steps aside), scroll over it to switch activities; a click
 anywhere else brings up the password prompt as usual. Anything that would
-open an app (the player, GNOME Weather) is off until you unlock. Turn it off in Options → Look → Lock screen.
+open an app (the player, GNOME Weather) is off until you unlock. Scripts'
+activities only show there while GNOME's Settings → Notifications → Lock
+Screen Notifications is on. Turn the pill off in Options → Look → Lock screen.
 
 ## Scripts and shortcuts
 
