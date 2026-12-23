@@ -28,7 +28,7 @@ function runAction(ctx, a, action) {
     ctx.service.act(a.id, action.id);
 }
 
-export class Card {
+class Card {
     constructor(ctx, a) {
         this._ctx = ctx;
         this.actor = vbox({style_class: 'nowpill-card', x_expand: true});
@@ -395,7 +395,7 @@ export class MediaCard {
 // On the lock screen, as on One UI's: the cover is the card, with the app
 // and "title • artist" over it, and the seek bar and the controls sit under
 // it, on the wallpaper. No volume: that one stays in the session.
-export class LockMediaCard extends MediaCard {
+class LockMediaCard extends MediaCard {
     constructor(ctx, a) {
         super(ctx, a);
         const cover = this.actor;
@@ -422,7 +422,7 @@ export class LockMediaCard extends MediaCard {
 
 // --- weather -------------------------------------------------------------------
 
-export class WeatherCard {
+class WeatherCard {
     constructor(ctx, a) {
         this._ctx = ctx;
         this.actor = vbox({style_class: 'nowpill-card nowpill-weather', x_expand: true});

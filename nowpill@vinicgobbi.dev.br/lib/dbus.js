@@ -6,8 +6,8 @@ import Gio from 'gi://Gio';
 //   gdbus call --session --dest br.dev.vinicgobbi.NowPill \
 //     --object-path /br/dev/vinicgobbi/NowPill --method br.dev.vinicgobbi.NowPill.Next
 
-export const BUS_NAME = 'br.dev.vinicgobbi.NowPill';
-export const OBJECT_PATH = '/br/dev/vinicgobbi/NowPill';
+const BUS_NAME = 'br.dev.vinicgobbi.NowPill';
+const OBJECT_PATH = '/br/dev/vinicgobbi/NowPill';
 
 const Iface = `
 <node>
