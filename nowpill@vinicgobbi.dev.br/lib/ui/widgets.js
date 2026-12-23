@@ -99,12 +99,58 @@ export class Bar {
     }
 }
 
-// An image file drawn by St (cover art), cropped to fill.
-// (St takes only lengths for background-position; cover centers anyway.)
-export function backgroundStyle(path) {
-    const uri = GLib.filename_to_uri(path, null).replace(/"/g, '%22');
-    return `background-image: url("${uri}"); background-size: cover;`;
-}
+// Cover art, cropped to fill, with the corners of its style (border-radius).
+// Not a CSS background-image: St keeps every image it ever drew, at full
+// size, until the shell quits. This one lets go of a cover as soon as
+// another takes its place.
+export const Cover = GObject.registerClass(
+class Cover extends St.DrawingArea {
+    _init(params) {
+        super._init(params);
+        this._image = null;
+        this.connect('destroy', () => this._drop());
+    }
+
+    // `path`: a small PNG (ArtSource makes it), or '' for none.
+    setPath(path) {
+        this._drop();
+        if (path) {
+            try {
+                this._image = Cairo.ImageSurface.createFromPNG(path);
+            } catch (e) {
+                console.debug(`Now Pill: cover ${path}: ${e.message}`);
+            }
+        }
+        this.queue_repaint();
+    }
+
+    _drop() {
+        this._image?.finish();
+        this._image = null;
+    }
+
+    vfunc_repaint() {
+        const cr = this.get_context();
+        const [width, height] = this.get_surface_size();
+        if (this._image && width > 0 && height > 0) {
+            const w = this._image.getWidth();
+            const h = this._image.getHeight();
+            const r = Math.min(this.get_theme_node().get_border_radius(St.Corner.TOPLEFT), width / 2, height / 2);
+            cr.arc(r, r, r, Math.PI, 1.5 * Math.PI);
+            cr.arc(width - r, r, r, 1.5 * Math.PI, 2 * Math.PI);
+            cr.arc(width - r, height - r, r, 0, 0.5 * Math.PI);
+            cr.arc(r, height - r, r, 0.5 * Math.PI, Math.PI);
+            cr.closePath();
+            cr.clip();
+            const scale = Math.max(width / w, height / h);
+            cr.translate((width - w * scale) / 2, (height - h * scale) / 2);
+            cr.scale(scale, scale);
+            cr.setSourceSurface(this._image, 0, 0);
+            cr.paint();
+        }
+        cr.$dispose();
+    }
+});
 
 // --- apps ----------------------------------------------------------------------
 
