@@ -205,7 +205,7 @@ export class NowpillService extends EventEmitter {
     }
 
     removePush(id) {
-        if (!(id in this.pushes))
+        if (!Object.hasOwn(this.pushes, id))
             return false;
         const next = {...this.pushes};
         delete next[id];

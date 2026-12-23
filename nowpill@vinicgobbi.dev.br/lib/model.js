@@ -401,7 +401,8 @@ export function upsertPush(items, item) {
   var next = {}
   var keys = []
   for (var k in items) { next[k] = items[k]; keys.push(k) }
-  var prev = items[item.id]
+  // Not `in`: "toString" is a valid id, and every object inherits one.
+  var prev = Object.hasOwn(items, item.id) ? items[item.id] : null
   if (prev && prev.startedAt > 0 && item.startedAt > 0) {
     var kept = {}
     for (var f in item) kept[f] = item[f]
@@ -409,7 +410,7 @@ export function upsertPush(items, item) {
     item = kept
   }
   next[item.id] = item
-  if (!(item.id in items)) keys.push(item.id)
+  if (!Object.hasOwn(items, item.id)) keys.push(item.id)
   while (keys.length > MAX_PUSHED) {
     var oldest = keys[0]
     for (var i = 1; i < keys.length; i++) if (next[keys[i]].updatedAt < next[oldest].updatedAt) oldest = keys[i]

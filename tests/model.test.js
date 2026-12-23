@@ -363,6 +363,14 @@ test('push with elapsed time and state', () => {
     equal(push({title: 'make', state: 'error'}).item.urgent, true);
 });
 
+test('upsertPush: an id every object inherits is a push like any other', () => {
+    let items = {};
+    for (let i = 0; i < 8; i++)
+        items = M.upsertPush(items, {id: `p${i}`, updatedAt: i, expiresAt: 0});
+    items = M.upsertPush(items, {id: 'toString', updatedAt: 8, expiresAt: 0});
+    equal(Object.keys(items), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'toString']);
+});
+
 test('upsertPush caps the list and prunePushes drops expired ones', () => {
     let items = {};
     for (let i = 0; i < 10; i++)
