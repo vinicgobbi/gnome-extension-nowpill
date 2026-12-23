@@ -4,7 +4,7 @@
 # atualizações (.github/dependabot.yml).
 #
 #   1. test    — testes do modelo (GJS), sintaxe dos módulos e o
-#                stylesheet-light.css em dia com o stylesheet.css
+#                stylesheet-light.css e -dark.css em dia com o stylesheet.css
 #   2. bump    — commitizen vê pelos Conventional Commits se há release (algum
 #                feat/fix/BREAKING desde a última); se houver, a versão
 #                inteira sobe um, como nas extensões do GNOME: atualiza o
@@ -43,11 +43,12 @@ jobs:
       # Os módulos importam gi:// e resource://, que só existem dentro do
       # GNOME Shell: aqui, só a sintaxe.
       - run: for f in $(find nowpill@vinicgobbi.dev.br -name '*.js'); do node --check --input-type=module < "$f" || exit 1; done
-      - name: stylesheet-light.css gerado
+      - name: stylesheet-light.css e -dark.css gerados
         run: |
           make styles
           git diff --exit-code -- nowpill@vinicgobbi.dev.br/stylesheet-light.css \
-            || { echo "::error::rode make styles e comite o stylesheet-light.css"; exit 1; }
+            nowpill@vinicgobbi.dev.br/stylesheet-dark.css \
+            || { echo "::error::rode make styles e comite os arquivos gerados"; exit 1; }
 
   bump:
     needs: test
