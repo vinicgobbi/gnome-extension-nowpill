@@ -293,6 +293,15 @@ test('rgbToHsl and hslToHex go back and forth', () => {
     }
 });
 
+test('metadataValue: text, numbers and short lists of them', () => {
+    equal(M.metadataValue('Song'), 'Song');
+    equal(M.metadataValue(180000000), 180000000);
+    equal(M.metadataValue(['a', {}, 'b', ['c'], null]), ['a', 'b']);
+    equal(M.metadataValue(Array(20).fill('a')).length, 8);
+    for (const v of [{toString: 'x'}, {}, null, undefined, true, new Uint8Array(3)])
+        ok(M.metadataValue(v) === undefined, `accepted ${JSON.stringify(v)}`);
+});
+
 // --- push ----------------------------------------------------------------------
 
 test('sanitizePush validates id and payload', () => {

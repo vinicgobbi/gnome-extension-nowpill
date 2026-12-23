@@ -89,6 +89,17 @@ function mediaId(key) {
   return "media:" + String(key || "player").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80)
 }
 
+// One value of a player's metadata, unpacked: text, a number, or a list with
+// the first few of those. undefined for any other type, whatever the key.
+export function metadataValue(v) {
+  if (Array.isArray(v)) return v.slice(0, 8).filter(isPlain)
+  return isPlain(v) ? v : undefined
+}
+
+function isPlain(v) {
+  return typeof v === "string" || typeof v === "number"
+}
+
 export function mediaActivity(m) {
   if (!m || !(m.title || m.artist)) return null
   var title = clean(m.title || m.player || "Media")
