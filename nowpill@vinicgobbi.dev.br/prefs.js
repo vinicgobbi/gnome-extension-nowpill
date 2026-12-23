@@ -8,8 +8,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import * as Model from './lib/model.js';
 
-// The Omarchy plugin's options that make sense on GNOME: Activities, Look
-// and Weather.
+// The options, in three pages: Activities, Look and Weather.
 
 const MODULES = [
     ['media', 'Media players', 'One card per player, with its controls'],

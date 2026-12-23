@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The key names are NowbarModel.js's preference names in kebab-case:
+<!-- The key names are lib/model.js's preference names in kebab-case:
      lib/service.js turns "media-paused-minutes" into "mediaPausedMinutes" and hands
      them all to Model.normalizePrefs(). -->
 <schemalist>

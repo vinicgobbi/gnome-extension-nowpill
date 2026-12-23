@@ -9,9 +9,9 @@ import {WeatherSource, rainNote} from './sources/weather.js';
 import {ArtSource} from './sources/art.js';
 
 // Collects every live source into one list of activities (see model.js) and
-// keeps which one has the focus. A port of the Omarchy plugin's Service.qml:
-// the same rules, with GNOME's own services as the sources. Emits 'changed'
-// whenever the list, the focus or anything shown changes.
+// keeps which one has the focus: MPRIS players, the weather and what scripts
+// push. Emits 'changed' whenever the list, the focus or anything shown
+// changes.
 
 // Players: every one playing (playerctld's proxy only when no real player
 // is), plus up to 3 that played this session and are paused now.
@@ -74,7 +74,7 @@ export class NowpillService extends EventEmitter {
         this._update();
     }
 
-    // The settings, as the preference names NowbarModel.js knows.
+    // The settings, as the preference names model.js knows.
     _readPrefs() {
         const raw = {};
         for (const key of this._settings.settings_schema.list_keys())

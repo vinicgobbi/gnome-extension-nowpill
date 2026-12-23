@@ -10,7 +10,7 @@ import {iconFor} from '../icons.js';
 import {Bar, Marquee, WaveSlider, appFor, backgroundStyle, button, hbox, label, vbox} from './widgets.js';
 
 // The popup's cards, one kind per look: Card for most activities,
-// MediaCard for a player, WeatherCard for the Now Brief. Each is built once
+// MediaCard for a player, WeatherCard for the weather. Each is built once
 // for an activity and then `update(a)`d every second, so nothing under the
 // pointer is rebuilt while it counts.
 //
