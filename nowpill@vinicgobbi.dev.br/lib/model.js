@@ -95,22 +95,22 @@ export function mediaActivity(m) {
   var artist = clean(m.artist)
   var player = clean(m.player, 40)
   var actions = []
-  if (m.canToggle) actions.push({ id: "playPause", label: m.playing ? "Pause" : "Play", icon: m.playing ? "\u{f03e4}" : "\u{f040a}" })
-  if (m.canPrevious) actions.push({ id: "previous", label: "Previous", icon: "\u{f04ae}" })
-  if (m.canNext) actions.push({ id: "next", label: "Next", icon: "\u{f04ad}" })
+  if (m.canToggle) actions.push({ id: "playPause", label: m.playing ? "Pause" : "Play", icon: m.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic" })
+  if (m.canPrevious) actions.push({ id: "previous", label: "Previous", icon: "media-skip-backward-symbolic" })
+  if (m.canNext) actions.push({ id: "next", label: "Next", icon: "media-skip-forward-symbolic" })
   var len = num(m.length, 0)
   var pos = num(m.position, 0)
   var timed = len > 0 && len < 1e9
   var seekable = timed && !!m.canSeek
   var long = seekable && len >= MEDIA_LONG_SECONDS
   if (long) {
-    actions.push({ id: "back10", label: "−10 s", icon: "\u{f0d2a}" })
-    actions.push({ id: "forward10", label: "+10 s", icon: "\u{f0d71}" })
+    actions.push({ id: "back10", label: "−10 s", icon: "media-seek-backward-symbolic" })
+    actions.push({ id: "forward10", label: "+10 s", icon: "media-seek-forward-symbolic" })
   }
   var loop = m.loopSupported && LOOP_STATES.indexOf(m.loop) !== -1 ? m.loop : ""
-  if (m.shuffleSupported) actions.push({ id: "shuffle", label: "Shuffle", icon: "\u{f049d}" })
-  if (loop) actions.push({ id: "loop", label: "Repeat", icon: loop === "track" ? "\u{f0458}" : "\u{f0456}" })
-  if (m.canRaise) actions.push({ id: "raise", label: "Open player", icon: "\u{f03cc}", opensApp: true })
+  if (m.shuffleSupported) actions.push({ id: "shuffle", label: "Shuffle", icon: "media-playlist-shuffle-symbolic" })
+  if (loop) actions.push({ id: "loop", label: "Repeat", icon: loop === "track" ? "media-playlist-repeat-song-symbolic" : "media-playlist-repeat-symbolic" })
+  if (m.canRaise) actions.push({ id: "raise", label: "Open player", icon: "go-jump-symbolic", opensApp: true })
   var album = clean(m.album)
   return {
     id: mediaId(m.key),
@@ -130,7 +130,7 @@ export function mediaActivity(m) {
     priority: m.playing ? PRIORITY.mediaPlaying : PRIORITY.mediaPaused,
     // The note either way: a pause glyph on a paused card reads like a
     // button. Paused, the pill dims it.
-    icon: "\u{f075a}",
+    icon: "folder-music-symbolic",
     urgent: false,
     title: title,
     subtitle: [artist, player].filter(function(x) { return x }).join(" · "),
@@ -339,6 +339,13 @@ function validPushId(id) {
   return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/.test(String(id || ""))
 }
 
+// The name of a symbolic icon from the theme ("folder-download-symbolic").
+// Anything else (a path, a glyph, a colored icon) is ignored, and the
+// activity shows its state's icon.
+function validPushIcon(icon) {
+  return typeof icon === "string" && icon.length <= 64 && /^[a-z0-9-]+-symbolic$/.test(icon)
+}
+
 // Returns { ok: true, item } or { ok: false, error }. `item` is stored as is
 // and turned into an activity by pushActivity().
 export function sanitizePush(id, payload, now) {
@@ -355,9 +362,7 @@ export function sanitizePush(id, payload, now) {
   var ttl = Math.floor(num(data.ttl, 0))
   ttl = ttl > 0 ? Math.min(ttl, MAX_PUSH_TTL) : 0
   var priority = data.priority === "high" || data.priority === "low" ? data.priority : "normal"
-  // A glyph is at most a couple of code points; anything longer is ignored.
-  var icon = clean(data.icon, 4)
-  if (Array.from(icon).length > 2) icon = ""
+  var icon = validPushIcon(data.icon) ? data.icon : ""
   var state = data.state === "success" || data.state === "error" || data.state === "running" ? data.state : ""
   return {
     ok: true,
@@ -414,7 +419,8 @@ export function prunePushes(items, now) {
   return changed ? next : items
 }
 
-const PUSH_STATE_ICON = { running: "\u{f0996}", success: "\u{f05e0}", error: "\u{f0028}" }
+const PUSH_ICON = "view-refresh-symbolic"
+const PUSH_STATE_ICON = { running: PUSH_ICON, success: "object-select-symbolic", error: "dialog-error-symbolic" }
 
 export function pushActivity(item, now) {
   var elapsed = item.startedAt > 0 ? formatDuration(Math.max(0, (now || item.updatedAt) - item.startedAt)) : ""
@@ -422,14 +428,14 @@ export function pushActivity(item, now) {
     id: "push:" + item.id,
     module: "push",
     priority: item.priority === "high" ? PRIORITY.pushHigh : (item.priority === "low" ? PRIORITY.pushLow : PRIORITY.push),
-    icon: item.icon || PUSH_STATE_ICON[item.state] || "\u{f0996}",
+    icon: item.icon || PUSH_STATE_ICON[item.state] || PUSH_ICON,
     urgent: item.urgent,
     title: item.title,
     subtitle: elapsed ? (item.subtitle ? item.subtitle + " \u00b7 " : "") + elapsed : item.subtitle,
     pillText: elapsed ? item.pillText + " \u00b7 " + elapsed : item.pillText,
     progress: item.progress,
     details: [],
-    actions: [{ id: "remove", label: "Dismiss", icon: "\u{f0156}" }],
+    actions: [{ id: "remove", label: "Dismiss", icon: "window-close-symbolic" }],
     signature: String(item.updatedAt)
   }
 }
